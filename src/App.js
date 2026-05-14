@@ -40,6 +40,43 @@ function Icon({ name, size = 20, color = 'currentColor', style }) {
   );
 }
 
+/* ─────────────────────────── LOGO MARK ─────────────────────────── */
+
+function LogoMark({ size = 36 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+      <defs>
+        <linearGradient id="logo-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#059669" />
+          <stop offset="1" stopColor="#0ea5e9" />
+        </linearGradient>
+      </defs>
+      <rect width="36" height="36" rx="10" fill="url(#logo-grad)" />
+      {/* glow layer */}
+      <polyline points="7,25 13,17 19,21 26,11" stroke="rgba(255,255,255,0.3)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      {/* chart line */}
+      <polyline points="7,25 13,17 19,21 26,11" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      {/* peak dot — outer ring */}
+      <circle cx="26" cy="11" r="3.5" fill="white" />
+      {/* peak dot — inner fill matches gradient */}
+      <circle cx="26" cy="11" r="1.8" fill="url(#logo-grad)" />
+    </svg>
+  );
+}
+
+/* ─────────────────────────── CATEGORIES ─────────────────────────── */
+
+const CATEGORIES = ['Stocks', 'Crypto', 'Real Estate', 'Bonds', 'Mutual Funds', 'Fixed Deposits'];
+
+const CAT_COLORS = {
+  'Stocks':         '#3b82f6',
+  'Crypto':         '#f97316',
+  'Real Estate':    '#8b5cf6',
+  'Bonds':          '#059669',
+  'Mutual Funds':   '#ec4899',
+  'Fixed Deposits': '#06b6d4',
+};
+
 /* ─────────────────────────── THEME ─────────────────────────── */
 
 const lightC = {
@@ -107,6 +144,102 @@ const getStyles = (C) => ({
     };
   },
 });
+
+/* ─────────────────────────── DONUT CHART ─────────────────────────── */
+
+function polarToCart(cx, cy, r, deg) {
+  const rad = (deg - 90) * (Math.PI / 180);
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+}
+
+function slicePath(cx, cy, outerR, innerR, start, end) {
+  const [x1, y1] = polarToCart(cx, cy, outerR, start);
+  const [x2, y2] = polarToCart(cx, cy, outerR, end);
+  const [x3, y3] = polarToCart(cx, cy, innerR, end);
+  const [x4, y4] = polarToCart(cx, cy, innerR, start);
+  const large = end - start > 180 ? 1 : 0;
+  return `M${x1},${y1} A${outerR},${outerR},0,${large},1,${x2},${y2} L${x3},${y3} A${innerR},${innerR},0,${large},0,${x4},${y4}Z`;
+}
+
+function CategoryBreakdown({ investments }) {
+  const { C } = useTheme();
+  const S = getStyles(C);
+
+  const active = investments.filter((i) => i.status === 'active');
+  const total  = active.reduce((s, i) => s + i.amount, 0);
+  if (active.length === 0) return null;
+
+  const grouped = {};
+  active.forEach((inv) => {
+    const cat = inv.category || 'Other';
+    grouped[cat] = (grouped[cat] || 0) + inv.amount;
+  });
+
+  const data = Object.entries(grouped)
+    .map(([label, value]) => ({ label, value, color: CAT_COLORS[label] || C.slate }))
+    .sort((a, b) => b.value - a.value);
+
+  const SIZE = 164, cx = 82, cy = 82, outerR = 70, innerR = 46;
+  let cum = 0;
+  const slices = data.map((d) => {
+    const sweep = total > 0 ? (d.value / total) * 359.99 : 0;
+    const s = { ...d, start: cum, end: cum + sweep };
+    cum += sweep;
+    return s;
+  });
+
+  return (
+    <div style={{ ...S.card, marginTop: 16 }}>
+      <div style={{ fontSize: '16px', fontWeight: '600', color: C.text, marginBottom: 20 }}>Category Breakdown</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 32, flexWrap: 'wrap' }}>
+
+        {/* Donut */}
+        <div style={{ flexShrink: 0 }}>
+          <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+            {slices.map((s, i) => (
+              <path
+                key={i}
+                d={slicePath(cx, cy, outerR, innerR, s.start, s.end)}
+                fill={s.color}
+                stroke={C.surface}
+                strokeWidth="2.5"
+              />
+            ))}
+            <circle cx={cx} cy={cy} r={innerR - 1} fill={C.surface} />
+            <text x={cx} y={cy - 10} textAnchor="middle" fontSize="11" fill={C.muted} fontFamily="Inter,sans-serif">categories</text>
+            <text x={cx} y={cy + 12} textAnchor="middle" fontSize="22" fontWeight="700" fill={C.text} fontFamily="Inter,sans-serif">
+              {data.length}
+            </text>
+          </svg>
+        </div>
+
+        {/* Legend */}
+        <div style={{ flex: 1, minWidth: 200 }}>
+          {data.map((d) => {
+            const pct = total > 0 ? (d.value / total) * 100 : 0;
+            return (
+              <div key={d.label} style={{ marginBottom: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: d.color, flexShrink: 0 }} />
+                    <span style={{ fontSize: '13px', fontWeight: '500', color: C.text }}>{d.label}</span>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '13px', fontWeight: '600', color: C.text }}>{fmt(d.value)}</span>
+                    <span style={{ fontSize: '11px', color: C.muted, marginLeft: 6 }}>{pct.toFixed(1)}%</span>
+                  </div>
+                </div>
+                <div style={{ height: 5, backgroundColor: C.border, borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${pct}%`, backgroundColor: d.color, borderRadius: 3, transition: 'width 0.4s ease' }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ─────────────────────────── STAT CARD ─────────────────────────── */
 
@@ -273,7 +406,7 @@ function Empty({ icon, title, subtitle, action }) {
 function AddInvestmentModal({ onAdd, onClose }) {
   const { C } = useTheme();
   const S = getStyles(C);
-  const [form, setForm] = useState({ name: '', amount: '', startDate: today(), endDate: '', estimatedROI: '' });
+  const [form, setForm] = useState({ name: '', amount: '', startDate: today(), endDate: '', estimatedROI: '', category: CATEGORIES[0] });
   const [err, setErr] = useState('');
   const set = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
 
@@ -289,8 +422,8 @@ function AddInvestmentModal({ onAdd, onClose }) {
     onAdd({
       id: genId(), name: form.name.trim(), amount: +form.amount,
       startDate: form.startDate, endDate: form.endDate,
-      estimatedROI: +form.estimatedROI, status: 'active',
-      createdAt: new Date().toISOString(),
+      estimatedROI: +form.estimatedROI, category: form.category,
+      status: 'active', createdAt: new Date().toISOString(),
     });
     onClose();
   };
@@ -334,9 +467,19 @@ function AddInvestmentModal({ onAdd, onClose }) {
             </div>
           </div>
 
-          <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Estimated ROI (%)</label>
-            <input style={S.input} type="number" placeholder="e.g. 8.5" min="0" step="0.01" value={form.estimatedROI} onChange={set('estimatedROI')} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+            <div>
+              <label style={labelStyle}>Estimated ROI (%)</label>
+              <input style={S.input} type="number" placeholder="e.g. 8.5" min="0" step="0.01" value={form.estimatedROI} onChange={set('estimatedROI')} />
+            </div>
+            <div>
+              <label style={labelStyle}>Category</label>
+              <select style={{ ...S.input, cursor: 'pointer' }} value={form.category} onChange={set('category')}>
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 24 }}>
@@ -368,7 +511,7 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
         <StatCard label="Total Invested"   value={fmt(totalInvested)} sub={`${active.length} active position${active.length !== 1 ? 's' : ''}`} accent={C.blue}   icon="briefcase" />
-        <StatCard label="Expected Returns" value={fmt(expected)}      sub={`+${fmt(profit)} total profit`}                                      accent={C.purple} icon="trending"  />
+        <StatCard label="Expected Returns" value={fmt(profit)}       sub={`${totalInvested > 0 ? ((profit / totalInvested) * 100).toFixed(1) : '0.0'}% portfolio ROI`} accent={C.purple} icon="trending"  />
         <StatCard label="Active Positions" value={String(active.length)} sub="currently running"                                                accent={C.green}  icon="chart"     />
       </div>
 
@@ -435,6 +578,8 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
           </div>
         )}
       </div>
+
+      <CategoryBreakdown investments={investments} />
     </div>
   );
 }
@@ -572,11 +717,16 @@ function App() {
         }}>
           {/* Logo */}
           <div style={{ padding: '24px 20px', borderBottom: `1px solid ${C.border}` }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 34, height: 34, backgroundColor: C.green, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Icon name="trending" size={18} color="#fff" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+              <LogoMark size={36} />
+              <div>
+                <div style={{ fontSize: '16px', fontWeight: '800', color: C.text, letterSpacing: '-0.4px', lineHeight: 1.15 }}>
+                  Invest<span style={{ color: C.green }}>Track</span>
+                </div>
+                <div style={{ fontSize: '9.5px', fontWeight: '600', color: C.muted, letterSpacing: '1.2px', textTransform: 'uppercase', marginTop: '2px' }}>
+                  Portfolio Manager
+                </div>
               </div>
-              <span style={{ fontSize: '17px', fontWeight: '700', color: C.text }}>InvestTrack</span>
             </div>
           </div>
 
