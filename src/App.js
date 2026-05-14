@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useContext, createContext } from 'react';
+import React, { useState, useEffect, useContext, createContext, useRef } from 'react';
+import emailjs from '@emailjs/browser';
 
 /* ─────────────────────────── UTILITIES ─────────────────────────── */
 
@@ -28,6 +29,8 @@ const PATHS = {
   calendar:  'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
   sun:       'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z',
   moon:      'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z',
+  user:      'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+  edit:      'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
 };
 
 function Icon({ name, size = 20, color = 'currentColor', style }) {
@@ -76,6 +79,39 @@ const CAT_COLORS = {
   'Mutual Funds':   '#ec4899',
   'Fixed Deposits': '#06b6d4',
 };
+
+/* ─────────────────────────── ALERTS ─────────────────────────── */
+
+const ALERT_DAYS     = [7, 5, 3];
+const ALERT_CFG_KEY  = 'it_alert_cfg';
+const ALERT_SENT_KEY = 'it_alerts_sent';
+
+const defaultAlertCfg = () => ({ email: '', enabled: false, serviceId: '', templateId: '', publicKey: '' });
+
+const loadAlertCfg  = () => { try { return { ...defaultAlertCfg(), ...JSON.parse(localStorage.getItem(ALERT_CFG_KEY)) }; } catch { return defaultAlertCfg(); } };
+const loadAlertSent = () => { try { return JSON.parse(localStorage.getItem(ALERT_SENT_KEY)) || {}; } catch { return {}; } };
+
+const sendReminderEmail = (cfg, inv, days) =>
+  emailjs.send(cfg.serviceId, cfg.templateId, {
+    to_email:        cfg.email,
+    investment_name: inv.name,
+    end_date:        fmtDate(inv.endDate),
+    days_left:       String(days),
+    amount:          fmt(inv.amount),
+    expected_return: fmt(inv.amount * (1 + inv.estimatedROI / 100)),
+    profit:          fmt(inv.amount * inv.estimatedROI / 100),
+  }, cfg.publicKey);
+
+/* ─────────────────────────── PROFILE ─────────────────────────── */
+
+const PROFILE_KEY   = 'it_profile';
+const AVATAR_COLORS = ['#059669', '#3b82f6', '#8b5cf6', '#f97316', '#ef4444', '#ec4899', '#06b6d4', '#64748b'];
+
+const defaultProfile = () => ({ name: '', email: '', title: '', avatarColor: AVATAR_COLORS[0] });
+const loadProfile    = () => { try { return { ...defaultProfile(), ...JSON.parse(localStorage.getItem(PROFILE_KEY)) }; } catch { return defaultProfile(); } };
+
+const getInitials = (name) =>
+  name.trim() ? name.trim().split(/\s+/).map((w) => w[0]).join('').toUpperCase().slice(0, 2) : null;
 
 /* ─────────────────────────── THEME ─────────────────────────── */
 
@@ -189,7 +225,7 @@ function CategoryBreakdown({ investments }) {
   });
 
   return (
-    <div style={{ ...S.card, marginTop: 16 }}>
+    <div style={S.card}>
       <div style={{ fontSize: '16px', fontWeight: '600', color: C.text, marginBottom: 20 }}>Category Breakdown</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 32, flexWrap: 'wrap' }}>
 
@@ -578,10 +614,24 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
           </div>
         )}
       </div>
-
-      <CategoryBreakdown investments={investments} />
     </div>
   );
+}
+
+/* ─────────────────────────── ANALYTICS TAB ─────────────────────────── */
+
+function AnalyticsTab({ investments }) {
+  const hasCategories = investments.some((i) => i.status === 'active' && i.category);
+  if (!hasCategories) {
+    return (
+      <Empty
+        icon="chart"
+        title="No category data yet"
+        subtitle="Add investments with categories to see your portfolio breakdown here"
+      />
+    );
+  }
+  return <CategoryBreakdown investments={investments} />;
 }
 
 /* ─────────────────────────── INVESTMENTS TAB ─────────────────────────── */
@@ -660,6 +710,261 @@ function InvestmentsTab({ investments, onAdd, onComplete, onDelete }) {
   );
 }
 
+/* ─────────────────────────── ALERT SETTINGS MODAL ─────────────────────────── */
+
+function AlertSettingsModal({ investments, onClose }) {
+  const { C } = useTheme();
+  const S = getStyles(C);
+
+  const [cfg,    setCfg]    = useState(loadAlertCfg);
+  const [sent,   setSent]   = useState(loadAlertSent);
+  const [status, setStatus] = useState({}); // key → 'sending' | 'sent' | 'error'
+
+  const field = (k) => (e) => setCfg((p) => ({ ...p, [k]: e.target.value }));
+
+  const save = () => {
+    localStorage.setItem(ALERT_CFG_KEY, JSON.stringify(cfg));
+    onClose();
+  };
+
+  const markSent = (key) => {
+    const updated = { ...sent, [key]: new Date().toISOString() };
+    setSent(updated);
+    localStorage.setItem(ALERT_SENT_KEY, JSON.stringify(updated));
+  };
+
+  const sendOne = async (inv, days) => {
+    const key = `${inv.id}_${days}`;
+    setStatus((s) => ({ ...s, [key]: 'sending' }));
+    try {
+      await sendReminderEmail(cfg, inv, days);
+      markSent(key);
+      setStatus((s) => ({ ...s, [key]: 'sent' }));
+    } catch {
+      setStatus((s) => ({ ...s, [key]: 'error' }));
+    }
+  };
+
+  const isReady = cfg.email && cfg.serviceId && cfg.templateId && cfg.publicKey;
+
+  const labelStyle  = { display: 'block', fontSize: '13px', fontWeight: '500', color: C.text, marginBottom: 6 };
+  const sectionHead = { fontSize: '11px', fontWeight: '700', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.7px', marginBottom: 12 };
+  const divider     = { borderTop: `1px solid ${C.border}`, margin: '20px 0' };
+
+  const rows = investments
+    .filter((i) => i.status === 'active')
+    .flatMap((inv) => {
+      const dl = getDaysLeft(inv.endDate);
+      return ALERT_DAYS
+        .filter((days) => dl >= 0 && dl <= days)
+        .map((days) => {
+          const key = `${inv.id}_${days}`;
+          return { inv, days, key, isSent: !!sent[key], dl };
+        });
+    });
+
+  return (
+    <div
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 24 }}
+    >
+      <div style={{ backgroundColor: C.surface, borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
+
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
+          <div>
+            <div style={{ fontSize: '18px', fontWeight: '700', color: C.text }}>Email Reminders</div>
+            <div style={{ fontSize: '13px', color: C.muted, marginTop: 3 }}>Get notified 3, 5 & 7 days before an investment matures</div>
+          </div>
+          <button onClick={onClose} style={{ ...S.btn('ghost'), padding: 4, flexShrink: 0 }}>
+            <Icon name="x" size={20} color={C.muted} />
+          </button>
+        </div>
+
+        {/* Enable toggle row */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', backgroundColor: C.bg, borderRadius: 10, marginBottom: 16 }}>
+          <div>
+            <div style={{ fontSize: '14px', fontWeight: '600', color: C.text }}>Enable reminders</div>
+            <div style={{ fontSize: '12px', color: C.muted, marginTop: 2 }}>Auto-send emails on app open when a reminder is due</div>
+          </div>
+          <button
+            onClick={() => setCfg((p) => ({ ...p, enabled: !p.enabled }))}
+            style={{ width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer', backgroundColor: cfg.enabled ? C.green : C.border, position: 'relative', transition: 'background 0.2s', flexShrink: 0, marginLeft: 16 }}
+          >
+            <span style={{ position: 'absolute', top: 3, left: cfg.enabled ? 23 : 3, width: 18, height: 18, borderRadius: '50%', backgroundColor: '#fff', transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.25)', display: 'block' }} />
+          </button>
+        </div>
+
+        {/* Recipient email */}
+        <div style={{ marginBottom: 16 }}>
+          <label style={labelStyle}>Recipient Email</label>
+          <input style={S.input} type="email" placeholder="you@example.com" value={cfg.email} onChange={field('email')} />
+        </div>
+
+        <div style={divider} />
+
+        {/* EmailJS credentials */}
+        <div style={sectionHead}>EmailJS Configuration</div>
+        <div style={{ fontSize: '12px', color: C.muted, marginBottom: 14, lineHeight: 1.7 }}>
+          This app uses <strong style={{ color: C.text }}>EmailJS</strong> to send emails directly from the browser — no server needed.
+          Sign up for a free account at <strong style={{ color: C.text }}>emailjs.com</strong>, create an email service &amp; template, then paste the IDs below.
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+          <div>
+            <label style={labelStyle}>Service ID</label>
+            <input style={S.input} placeholder="service_xxxxxx" value={cfg.serviceId} onChange={field('serviceId')} />
+          </div>
+          <div>
+            <label style={labelStyle}>Template ID</label>
+            <input style={S.input} placeholder="template_xxxxxx" value={cfg.templateId} onChange={field('templateId')} />
+          </div>
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label style={labelStyle}>Public Key</label>
+          <input style={S.input} placeholder="Your EmailJS public key" value={cfg.publicKey} onChange={field('publicKey')} />
+        </div>
+
+        {/* Template variable hint */}
+        <div style={{ backgroundColor: C.bg, borderRadius: 8, padding: '10px 14px', fontSize: '12px', color: C.muted, marginBottom: 4 }}>
+          <div style={{ fontWeight: '600', color: C.text, marginBottom: 6 }}>Available template variables</div>
+          <div style={{ fontFamily: 'monospace', lineHeight: 2, color: C.slate }}>
+            {'{{to_email}}  {{investment_name}}  {{end_date}}'}<br />
+            {'{{days_left}}  {{amount}}  {{expected_return}}  {{profit}}'}
+          </div>
+        </div>
+
+        <div style={divider} />
+
+        {/* Reminder schedule */}
+        <div style={sectionHead}>Reminder Schedule</div>
+        {rows.length === 0 ? (
+          <div style={{ fontSize: '13px', color: C.muted, textAlign: 'center', padding: '20px 0' }}>
+            No investments ending within the next 7 days
+          </div>
+        ) : (
+          rows.map((r) => {
+            const st = status[r.key];
+            const alreadySent = r.isSent || st === 'sent';
+            return (
+              <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderTop: `1px solid ${C.border}` }}>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: '600', color: C.text }}>{r.inv.name}</div>
+                  <div style={{ fontSize: '12px', color: C.muted, marginTop: 2 }}>
+                    {r.days}-day reminder · {r.dl === 0 ? 'ends today' : `${r.dl} day${r.dl !== 1 ? 's' : ''} left`}
+                  </div>
+                </div>
+                {alreadySent ? (
+                  <span style={{ fontSize: '12px', fontWeight: '600', color: C.green }}>✓ Sent</span>
+                ) : st === 'error' ? (
+                  <span style={{ fontSize: '12px', color: C.red }}>Failed — check config</span>
+                ) : (
+                  <button
+                    onClick={() => sendOne(r.inv, r.days)}
+                    disabled={!isReady || st === 'sending'}
+                    style={{ ...S.btn('secondary'), padding: '5px 12px', fontSize: '12px', opacity: !isReady || st === 'sending' ? 0.5 : 1, cursor: !isReady ? 'not-allowed' : 'pointer' }}
+                  >
+                    {st === 'sending' ? 'Sending…' : 'Send Now'}
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 24 }}>
+          <button onClick={save} style={{ ...S.btn('primary'), padding: '10px 22px' }}>Save Settings</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────── EDIT PROFILE MODAL ─────────────────────────── */
+
+function EditProfileModal({ profile, onSave, onClose }) {
+  const { C } = useTheme();
+  const S = getStyles(C);
+  const [form, setForm] = useState({ ...profile });
+  const set = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
+
+  const initials = getInitials(form.name);
+
+  const save = () => {
+    const saved = { ...form };
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(saved));
+    onSave(saved);
+    onClose();
+  };
+
+  const labelStyle = { display: 'block', fontSize: '13px', fontWeight: '500', color: C.text, marginBottom: 6 };
+
+  return (
+    <div
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 24 }}
+    >
+      <div style={{ backgroundColor: C.surface, borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '420px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
+
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+          <div style={{ fontSize: '18px', fontWeight: '700', color: C.text }}>Edit Profile</div>
+          <button onClick={onClose} style={{ ...S.btn('ghost'), padding: 4 }}>
+            <Icon name="x" size={20} color={C.muted} />
+          </button>
+        </div>
+
+        {/* Avatar preview + colour picker */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24 }}>
+          <div style={{
+            width: 76, height: 76, borderRadius: '50%', backgroundColor: form.avatarColor,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '28px', fontWeight: '700', color: '#fff', marginBottom: 16,
+            boxShadow: `0 0 0 4px ${form.avatarColor}33`,
+          }}>
+            {initials ?? <Icon name="user" size={30} color="#fff" />}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {AVATAR_COLORS.map((color) => (
+              <button
+                key={color}
+                onClick={() => setForm((p) => ({ ...p, avatarColor: color }))}
+                style={{
+                  width: 22, height: 22, borderRadius: '50%', border: 'none', cursor: 'pointer',
+                  backgroundColor: color,
+                  outline: form.avatarColor === color ? `3px solid ${color}` : '3px solid transparent',
+                  outlineOffset: 2,
+                  transform: form.avatarColor === color ? 'scale(1.25)' : 'scale(1)',
+                  transition: 'transform 0.12s, outline 0.12s',
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Fields */}
+        <div style={{ marginBottom: 14 }}>
+          <label style={labelStyle}>Full Name</label>
+          <input style={S.input} type="text" placeholder="Your name" value={form.name} onChange={set('name')} autoFocus />
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label style={labelStyle}>Email</label>
+          <input style={S.input} type="email" placeholder="you@example.com" value={form.email} onChange={set('email')} />
+        </div>
+        <div style={{ marginBottom: 24 }}>
+          <label style={labelStyle}>Title / Role</label>
+          <input style={S.input} type="text" placeholder="e.g. Individual Investor" value={form.title} onChange={set('title')} />
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button onClick={onClose} style={S.btn('secondary')}>Cancel</button>
+          <button onClick={save} style={S.btn('primary')}>Save Profile</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ─────────────────────────── APP ROOT ─────────────────────────── */
 
 const STORE_KEY = 'it_investments';
@@ -672,12 +977,17 @@ const load = () => {
 const TABS = [
   { id: 'dashboard',   label: 'Dashboard',   icon: 'home' },
   { id: 'investments', label: 'Investments',  icon: 'briefcase' },
+  { id: 'analytics',   label: 'Analytics',    icon: 'chart' },
 ];
 
 function App() {
   const [investments,  setInvestments] = useState(load);
   const [activeTab,    setActiveTab]   = useState('dashboard');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showAlerts,   setShowAlerts]  = useState(false);
+  const [showProfile,  setShowProfile] = useState(false);
+  const [profile,      setProfile]     = useState(loadProfile);
+  const alertsFiredRef = useRef(new Set());
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem('it_dark') === 'true'; }
     catch { return false; }
@@ -688,6 +998,29 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem(STORE_KEY, JSON.stringify(investments));
+  }, [investments]);
+
+  useEffect(() => {
+    const cfg = loadAlertCfg();
+    if (!cfg.enabled || !cfg.email || !cfg.serviceId || !cfg.templateId || !cfg.publicKey) return;
+    const sent = loadAlertSent();
+    investments
+      .filter((i) => i.status === 'active')
+      .forEach((inv) => {
+        const dl = getDaysLeft(inv.endDate);
+        ALERT_DAYS.forEach((days) => {
+          const key = `${inv.id}_${days}`;
+          if (dl >= 0 && dl <= days && !sent[key] && !alertsFiredRef.current.has(key)) {
+            alertsFiredRef.current.add(key);
+            sendReminderEmail(cfg, inv, days)
+              .then(() => {
+                const fresh = { ...loadAlertSent(), [key]: new Date().toISOString() };
+                localStorage.setItem(ALERT_SENT_KEY, JSON.stringify(fresh));
+              })
+              .catch(() => alertsFiredRef.current.delete(key));
+          }
+        });
+      });
   }, [investments]);
 
   useEffect(() => {
@@ -769,7 +1102,7 @@ function App() {
 
           {/* Ending-soon pill */}
           {endingSoon > 0 && (
-            <div style={{ margin: '0 12px 20px', padding: '12px 14px', backgroundColor: C.amberBg, borderRadius: 10, border: `1px solid ${C.amber}44` }}>
+            <div style={{ margin: '0 12px 8px', padding: '12px 14px', backgroundColor: C.amberBg, borderRadius: 10, border: `1px solid ${C.amber}44` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Icon name="bell" size={15} color={C.amber} />
                 <span style={{ fontSize: '13px', fontWeight: '600', color: C.amberText }}>
@@ -778,15 +1111,63 @@ function App() {
               </div>
             </div>
           )}
+
+          {/* Profile */}
+          <div style={{ borderTop: `1px solid ${C.border}`, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{
+              width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+              backgroundColor: profile.avatarColor || AVATAR_COLORS[0],
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '13px', fontWeight: '700', color: '#fff',
+            }}>
+              {getInitials(profile.name) ?? <Icon name="user" size={16} color="#fff" />}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: '13px', fontWeight: '600', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {profile.name || 'Your Name'}
+              </div>
+              <div style={{ fontSize: '11px', color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {profile.title || profile.email || 'Set up your profile'}
+              </div>
+            </div>
+            <button
+              onClick={() => setShowProfile(true)}
+              title="Edit profile"
+              style={{ ...S.btn('ghost'), padding: 5, flexShrink: 0 }}
+            >
+              <Icon name="edit" size={14} color={C.muted} />
+            </button>
+          </div>
         </aside>
 
         {/* ── Main content ── */}
         <main style={{ marginLeft: 240, flex: 1, padding: 28, minHeight: '100vh' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
             <h1 style={{ fontSize: '22px', fontWeight: '700', color: C.text, margin: 0 }}>
-              {activeTab === 'dashboard' ? 'Dashboard' : 'Investments'}
+              {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
             </h1>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {/* Alert reminders */}
+              {(() => {
+                const hasDue = investments.some((i) => {
+                  if (i.status !== 'active') return false;
+                  const dl = getDaysLeft(i.endDate);
+                  const sent = loadAlertSent();
+                  return ALERT_DAYS.some((d) => dl >= 0 && dl <= d && !sent[`${i.id}_${d}`]);
+                });
+                return (
+                  <button
+                    onClick={() => setShowAlerts(true)}
+                    title="Email reminders"
+                    style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '8px', backgroundColor: C.surface, border: `1px solid ${C.border}`, position: 'relative' }}
+                  >
+                    <Icon name="bell" size={18} color={C.slate} />
+                    {hasDue && (
+                      <span style={{ position: 'absolute', top: 6, right: 6, width: 7, height: 7, borderRadius: '50%', backgroundColor: C.amber, border: `2px solid ${C.surface}`, display: 'block' }} />
+                    )}
+                  </button>
+                );
+              })()}
               {/* Dark mode toggle */}
               <button
                 onClick={() => setDark((d) => !d)}
@@ -815,7 +1196,9 @@ function App() {
             <DashboardTab investments={investments} onTabChange={setActiveTab} onOpenAdd={() => setShowAddModal(true)} />
           )}
 
-          {showAddModal && <AddInvestmentModal onAdd={addInvestment} onClose={() => setShowAddModal(false)} />}
+          {showAddModal  && <AddInvestmentModal onAdd={addInvestment} onClose={() => setShowAddModal(false)} />}
+          {showAlerts    && <AlertSettingsModal investments={investments} onClose={() => setShowAlerts(false)} />}
+          {showProfile   && <EditProfileModal profile={profile} onSave={setProfile} onClose={() => setShowProfile(false)} />}
           {activeTab === 'investments' && (
             <InvestmentsTab
               investments={investments}
@@ -824,6 +1207,7 @@ function App() {
               onDelete={deleteInv}
             />
           )}
+          {activeTab === 'analytics' && <AnalyticsTab investments={investments} />}
         </main>
       </div>
     </ThemeContext.Provider>
