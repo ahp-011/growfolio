@@ -573,13 +573,16 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
         <StatCard label="Active Positions" value={String(active.length)} sub="currently running"                                                accent={C.green}  icon="chart"     />
       </div>
 
-      <div style={S.card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: '16px', fontWeight: '600', color: C.text }}>Active Investments</div>
-          <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), fontSize: '13px', color: C.green, padding: '4px 8px' }}>
-            View all →
-          </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: '13px', fontWeight: '700', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.7px' }}>
+          Active Investments
         </div>
+        <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), fontSize: '13px', color: C.green, padding: '4px 8px' }}>
+          View all →
+        </button>
+      </div>
+
+      <div style={S.card}>
 
         {active.length === 0 ? (
           <Empty
@@ -1049,7 +1052,6 @@ function App() {
   const [showProfile,  setShowProfile] = useState(false);
   const [profile,      setProfile]     = useState(loadProfile);
   const alertsFiredRef  = useRef(new Set());
-  const importFileRef   = useRef(null);
   const fileHandleRef   = useRef(null);
   const saveTimerRef    = useRef(null);
   const [dark, setDark] = useState(() => {
@@ -1189,26 +1191,6 @@ function App() {
     setTimeout(() => win.print(), 400);
   };
 
-  const handleImportFile = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const parsed = JSON.parse(ev.target.result);
-        const data = Array.isArray(parsed) ? parsed : parsed.investments;
-        if (!Array.isArray(data)) throw new Error('invalid');
-        if (window.confirm(`Replace current data with ${data.length} imported investment${data.length !== 1 ? 's' : ''}?`)) {
-          setInvestments(data);
-        }
-      } catch {
-        alert('Could not import: invalid or corrupted JSON file.');
-      }
-      e.target.value = '';
-    };
-    reader.readAsText(file);
-  };
-
   const addInvestment = (inv) => setInvestments((p) => [inv, ...p]);
   const completeInv   = (id)  => setInvestments((p) => p.map((i) => i.id === id ? { ...i, status: 'completed' } : i));
   const deleteInv     = (id)  => { if (window.confirm('Delete this investment?')) setInvestments((p) => p.filter((i) => i.id !== id)); };
@@ -1331,15 +1313,6 @@ function App() {
               >
                 <Icon name="download" size={18} color={C.slate} />
               </button>
-              {/* Import */}
-              <button
-                onClick={() => importFileRef.current.click()}
-                title="Import data from JSON"
-                style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '8px', backgroundColor: C.surface, border: `1px solid ${C.border}` }}
-              >
-                <Icon name="upload" size={18} color={C.slate} />
-              </button>
-              <input ref={importFileRef} type="file" accept=".json,application/json" onChange={handleImportFile} style={{ display: 'none' }} />
               {/* Alert reminders */}
               {(() => {
                 const hasDue = investments.some((i) => {
