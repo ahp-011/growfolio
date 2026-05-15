@@ -31,6 +31,8 @@ const PATHS = {
   moon:      'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z',
   user:      'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
   edit:      'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
+  download:  'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4',
+  upload:    'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
 };
 
 function Icon({ name, size = 20, color = 'currentColor', style }) {
@@ -987,7 +989,8 @@ function App() {
   const [showAlerts,   setShowAlerts]  = useState(false);
   const [showProfile,  setShowProfile] = useState(false);
   const [profile,      setProfile]     = useState(loadProfile);
-  const alertsFiredRef = useRef(new Set());
+  const alertsFiredRef  = useRef(new Set());
+  const importFileRef   = useRef(null);
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem('it_dark') === 'true'; }
     catch { return false; }
@@ -1032,6 +1035,37 @@ function App() {
     const d = getDaysLeft(i.endDate);
     return d >= 0 && d <= 7;
   }).length;
+
+  const exportData = () => {
+    const payload = { version: 1, exportedAt: new Date().toISOString(), investments };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `investtrack-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        const data = Array.isArray(parsed) ? parsed : parsed.investments;
+        if (!Array.isArray(data)) throw new Error('invalid');
+        if (window.confirm(`Replace current data with ${data.length} imported investment${data.length !== 1 ? 's' : ''}?`)) {
+          setInvestments(data);
+        }
+      } catch {
+        alert('Could not import: invalid or corrupted JSON file.');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
 
   const addInvestment = (inv) => setInvestments((p) => [inv, ...p]);
   const completeInv   = (id)  => setInvestments((p) => p.map((i) => i.id === id ? { ...i, status: 'completed' } : i));
@@ -1147,6 +1181,23 @@ function App() {
               {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
             </h1>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {/* Export */}
+              <button
+                onClick={exportData}
+                title="Export data as JSON"
+                style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '8px', backgroundColor: C.surface, border: `1px solid ${C.border}` }}
+              >
+                <Icon name="download" size={18} color={C.slate} />
+              </button>
+              {/* Import */}
+              <button
+                onClick={() => importFileRef.current.click()}
+                title="Import data from JSON"
+                style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '8px', backgroundColor: C.surface, border: `1px solid ${C.border}` }}
+              >
+                <Icon name="upload" size={18} color={C.slate} />
+              </button>
+              <input ref={importFileRef} type="file" accept=".json,application/json" onChange={handleImportFile} style={{ display: 'none' }} />
               {/* Alert reminders */}
               {(() => {
                 const hasDue = investments.some((i) => {
