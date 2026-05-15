@@ -492,6 +492,24 @@ function AddInvestmentModal({ onAdd, onClose }) {
 
           <div style={{ marginBottom: 16 }}>
             <label style={labelStyle}>Amount (৳)</label>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+              {[{ label: '50K', value: 50000 }, { label: '1L', value: 100000 }, { label: '5L', value: 500000 }].map(({ label, value }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, amount: String(value) }))}
+                  style={{
+                    padding: '5px 12px', border: `1px solid ${C.border}`, borderRadius: '6px',
+                    fontSize: '12px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit',
+                    backgroundColor: form.amount === String(value) ? C.green : C.surface,
+                    color: form.amount === String(value) ? '#fff' : C.slate,
+                    transition: 'background 0.15s, color 0.15s',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <input style={S.input} type="number" placeholder="0.00" min="0" step="0.01" value={form.amount} onChange={set('amount')} />
           </div>
 
