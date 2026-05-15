@@ -1026,18 +1026,6 @@ const fsGetHandle = async () => {
   } catch { return null; }
 };
 
-const fsSaveHandle = async (handle) => {
-  try {
-    const db = await fsOpenDB();
-    await new Promise((res, rej) => {
-      const tx = db.transaction(FS_ST, 'readwrite');
-      tx.objectStore(FS_ST).put(handle, 'main');
-      tx.oncomplete = res;
-      tx.onerror    = rej;
-    });
-  } catch {}
-};
-
 const fsPermission = async (handle) => {
   try {
     const opts = { mode: 'readwrite' };
@@ -1064,7 +1052,6 @@ function App() {
   const importFileRef   = useRef(null);
   const fileHandleRef   = useRef(null);
   const saveTimerRef    = useRef(null);
-  const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'connected' | 'saving' | 'error'
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem('it_dark') === 'true'; }
     catch { return false; }
@@ -1119,7 +1106,6 @@ function App() {
         if (Array.isArray(data)) setInvestments(data);
       } catch {}
       fileHandleRef.current = handle;
-      setSyncStatus('connected');
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1127,14 +1113,8 @@ function App() {
   useEffect(() => {
     if (!fileHandleRef.current) return;
     clearTimeout(saveTimerRef.current);
-    setSyncStatus('saving');
     saveTimerRef.current = setTimeout(async () => {
-      try {
-        await fsWrite(fileHandleRef.current, investments);
-        setSyncStatus('connected');
-      } catch {
-        setSyncStatus('error');
-      }
+      try { await fsWrite(fileHandleRef.current, investments); } catch {}
     }, 800);
   }, [investments]);
 
@@ -1144,48 +1124,69 @@ function App() {
     return d >= 0 && d <= 7;
   }).length;
 
-  const connectToFile = async () => {
-    if (!FS_SUPPORTED) { alert('File sync requires Chrome or Edge.'); return; }
-    try {
-      let handle;
-      try {
-        handle = await window.showSaveFilePicker({
-          suggestedName: 'investtrack-data.json',
-          types: [{ description: 'InvestTrack Data', accept: { 'application/json': ['.json'] } }],
-        });
-      } catch (e) { if (e.name === 'AbortError') return; throw e; }
+  const exportPDF = () => {
+    const active    = investments.filter((i) => i.status === 'active');
+    const completed = investments.filter((i) => i.status === 'completed');
+    const totalInv  = active.reduce((s, i) => s + i.amount, 0);
+    const totalRet  = active.reduce((s, i) => s + i.amount * (1 + i.estimatedROI / 100), 0);
 
-      // If the file already has data, offer to restore it
-      try {
-        const file   = await handle.getFile();
-        const parsed = JSON.parse(await file.text());
-        const data   = Array.isArray(parsed) ? parsed : parsed.investments;
-        if (Array.isArray(data) && data.length > 0) {
-          if (window.confirm(`Found ${data.length} investment${data.length !== 1 ? 's' : ''} in this file. Load them? Your current data will be replaced.`)) {
-            setInvestments(data);
-          }
-        }
-      } catch {} // empty or new file — fine, we'll write to it
+    const rows = (list) => list.map((inv) => `
+      <tr>
+        <td>${inv.name}</td>
+        <td>${inv.category || '—'}</td>
+        <td class="r">${fmt(inv.amount)}</td>
+        <td class="r">${inv.estimatedROI}%</td>
+        <td class="r">${fmt(inv.amount * (1 + inv.estimatedROI / 100))}</td>
+        <td>${fmtDate(inv.startDate)}</td>
+        <td>${fmtDate(inv.endDate)}</td>
+        <td><span class="badge ${inv.status}">${inv.status}</span></td>
+      </tr>`).join('');
 
-      fileHandleRef.current = handle;
-      await fsSaveHandle(handle);
-      setSyncStatus('saving');
-      try {
-        await fsWrite(handle, investments);
-        setSyncStatus('connected');
-      } catch { setSyncStatus('error'); }
-    } catch { setSyncStatus('error'); }
-  };
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
+<title>InvestTrack Report</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;padding:40px;font-size:13px}
+  h1{font-size:22px;font-weight:700;color:#059669;margin-bottom:4px}
+  .meta{color:#64748b;font-size:12px;margin-bottom:28px}
+  .stats{display:flex;gap:16px;margin-bottom:28px}
+  .stat{flex:1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px}
+  .stat-label{font-size:10px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .stat-value{font-size:18px;font-weight:700;color:#1e293b}
+  h2{font-size:13px;font-weight:700;color:#1e293b;margin:24px 0 10px;text-transform:uppercase;letter-spacing:.5px}
+  table{width:100%;border-collapse:collapse}
+  th{background:#f1f5f9;padding:8px 10px;text-align:left;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
+  th.r,td.r{text-align:right}
+  td{padding:9px 10px;border-bottom:1px solid #f1f5f9;font-size:12px}
+  td:first-child{font-weight:500}
+  .badge{display:inline-block;padding:2px 8px;border-radius:100px;font-size:11px;font-weight:600}
+  .active{background:#d1fae5;color:#065f46}
+  .completed{background:#e2e8f0;color:#475569}
+  .footer{margin-top:32px;font-size:11px;color:#94a3b8;text-align:center}
+  @media print{body{padding:20px}}
+</style></head><body>
+  <h1>InvestTrack — Portfolio Report</h1>
+  <div class="meta">Generated on ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Total Invested</div><div class="stat-value">${fmt(totalInv)}</div></div>
+    <div class="stat"><div class="stat-label">Expected Profit</div><div class="stat-value">${fmt(totalRet - totalInv)}</div></div>
+    <div class="stat"><div class="stat-label">Active Positions</div><div class="stat-value">${active.length}</div></div>
+    <div class="stat"><div class="stat-label">Completed</div><div class="stat-value">${completed.length}</div></div>
+  </div>
+  ${active.length > 0 ? `<h2>Active Investments (${active.length})</h2>
+  <table><thead><tr><th>Name</th><th>Category</th><th class="r">Invested</th><th class="r">ROI</th><th class="r">Expected Return</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
+  <tbody>${rows(active)}</tbody></table>` : ''}
+  ${completed.length > 0 ? `<h2>Completed Investments (${completed.length})</h2>
+  <table><thead><tr><th>Name</th><th>Category</th><th class="r">Invested</th><th class="r">ROI</th><th class="r">Return</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
+  <tbody>${rows(completed)}</tbody></table>` : ''}
+  <div class="footer">InvestTrack Portfolio Manager · ${new Date().getFullYear()}</div>
+</body></html>`;
 
-  const exportData = () => {
-    const payload = { version: 1, exportedAt: new Date().toISOString(), investments };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `investtrack-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 400);
   };
 
   const handleImportFile = (e) => {
@@ -1324,8 +1325,8 @@ function App() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {/* Export */}
               <button
-                onClick={exportData}
-                title="Export data as JSON"
+                onClick={exportPDF}
+                title="Download portfolio as PDF"
                 style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '8px', backgroundColor: C.surface, border: `1px solid ${C.border}` }}
               >
                 <Icon name="download" size={18} color={C.slate} />
