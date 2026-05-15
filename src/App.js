@@ -72,7 +72,7 @@ function LogoMark({ size = 36 }) {
 
 /* ─────────────────────────── CATEGORIES ─────────────────────────── */
 
-const CATEGORIES = ['Stocks', 'Crypto', 'Real Estate', 'Bonds', 'Mutual Funds', 'Fixed Deposits'];
+const CATEGORIES = ['Stocks', 'Crypto', 'Real Estate', 'Bonds', 'Mutual Funds', 'Fixed Deposits', 'Agricultural'];
 
 const CAT_COLORS = {
   'Stocks':         '#3b82f6',
@@ -81,6 +81,7 @@ const CAT_COLORS = {
   'Bonds':          '#059669',
   'Mutual Funds':   '#ec4899',
   'Fixed Deposits': '#06b6d4',
+  'Agricultural':   '#84cc16',
 };
 
 /* ─────────────────────────── ALERTS ─────────────────────────── */
@@ -492,7 +493,8 @@ function AddInvestmentModal({ onAdd, onClose }) {
 
           <div style={{ marginBottom: 16 }}>
             <label style={labelStyle}>Amount (৳)</label>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            <input style={S.input} type="number" placeholder="0.00" min="0" step="0.01" value={form.amount} onChange={set('amount')} />
+            <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
               {[{ label: '50K', value: 50000 }, { label: '1L', value: 100000 }, { label: '5L', value: 500000 }].map(({ label, value }) => (
                 <button
                   key={value}
@@ -510,7 +512,6 @@ function AddInvestmentModal({ onAdd, onClose }) {
                 </button>
               ))}
             </div>
-            <input style={S.input} type="number" placeholder="0.00" min="0" step="0.01" value={form.amount} onChange={set('amount')} />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
@@ -1321,31 +1322,6 @@ function App() {
               {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
             </h1>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {/* File sync */}
-              {FS_SUPPORTED && (
-                <button
-                  onClick={syncStatus === 'connected' || syncStatus === 'saving' ? undefined : connectToFile}
-                  title={
-                    syncStatus === 'connected' ? 'Auto-saving to file'  :
-                    syncStatus === 'saving'    ? 'Saving…'              :
-                    syncStatus === 'error'     ? 'Sync error — click to reconnect' :
-                    'Sync to a local file for auto-save'
-                  }
-                  style={{
-                    ...S.btn('ghost'),
-                    padding: '6px 10px', borderRadius: '8px',
-                    backgroundColor: C.surface,
-                    border: `1px solid ${syncStatus === 'connected' || syncStatus === 'saving' ? C.green : syncStatus === 'error' ? C.red : C.border}`,
-                    display: 'flex', alignItems: 'center', gap: 5,
-                    fontSize: '12px', fontWeight: '600', whiteSpace: 'nowrap',
-                    color:  syncStatus === 'connected' || syncStatus === 'saving' ? C.green : syncStatus === 'error' ? C.red : C.slate,
-                    cursor: syncStatus === 'connected' || syncStatus === 'saving' ? 'default' : 'pointer',
-                  }}
-                >
-                  <Icon name="cloud" size={15} color={syncStatus === 'connected' || syncStatus === 'saving' ? C.green : syncStatus === 'error' ? C.red : C.slate} />
-                  {syncStatus === 'connected' ? 'Synced' : syncStatus === 'saving' ? 'Saving…' : syncStatus === 'error' ? 'Sync error' : 'Sync to file'}
-                </button>
-              )}
               {/* Export */}
               <button
                 onClick={exportData}
