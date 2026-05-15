@@ -33,6 +33,7 @@ const PATHS = {
   edit:      'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
   download:  'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4',
   upload:    'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
+  cloud:     'M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z',
 };
 
 function Icon({ name, size = 20, color = 'currentColor', style }) {
@@ -982,6 +983,57 @@ const TABS = [
   { id: 'analytics',   label: 'Analytics',    icon: 'chart' },
 ];
 
+/* ─────────────────────────── FILE SYNC (File System Access API) ─────────────────────────── */
+
+const FS_SUPPORTED = typeof window !== 'undefined' && 'showSaveFilePicker' in window;
+const FS_DB = 'it_fs_db';
+const FS_ST = 'fh';
+
+const fsOpenDB = () => new Promise((res, rej) => {
+  const r = indexedDB.open(FS_DB, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore(FS_ST);
+  r.onsuccess = () => res(r.result);
+  r.onerror   = () => rej(r.error);
+});
+
+const fsGetHandle = async () => {
+  try {
+    const db = await fsOpenDB();
+    return await new Promise((res) => {
+      const req = db.transaction(FS_ST).objectStore(FS_ST).get('main');
+      req.onsuccess = () => res(req.result ?? null);
+      req.onerror   = () => res(null);
+    });
+  } catch { return null; }
+};
+
+const fsSaveHandle = async (handle) => {
+  try {
+    const db = await fsOpenDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(FS_ST, 'readwrite');
+      tx.objectStore(FS_ST).put(handle, 'main');
+      tx.oncomplete = res;
+      tx.onerror    = rej;
+    });
+  } catch {}
+};
+
+const fsPermission = async (handle) => {
+  try {
+    const opts = { mode: 'readwrite' };
+    if (await handle.queryPermission(opts)   === 'granted') return true;
+    if (await handle.requestPermission(opts) === 'granted') return true;
+    return false;
+  } catch { return false; }
+};
+
+const fsWrite = async (handle, investments) => {
+  const writable = await handle.createWritable();
+  await writable.write(JSON.stringify({ version: 1, savedAt: new Date().toISOString(), investments }, null, 2));
+  await writable.close();
+};
+
 function App() {
   const [investments,  setInvestments] = useState(load);
   const [activeTab,    setActiveTab]   = useState('dashboard');
@@ -991,6 +1043,9 @@ function App() {
   const [profile,      setProfile]     = useState(loadProfile);
   const alertsFiredRef  = useRef(new Set());
   const importFileRef   = useRef(null);
+  const fileHandleRef   = useRef(null);
+  const saveTimerRef    = useRef(null);
+  const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'connected' | 'saving' | 'error'
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem('it_dark') === 'true'; }
     catch { return false; }
@@ -1030,11 +1085,78 @@ function App() {
     localStorage.setItem('it_dark', dark);
   }, [dark]);
 
+  // Restore file handle from IndexedDB on mount and load data from file
+  useEffect(() => {
+    if (!FS_SUPPORTED) return;
+    (async () => {
+      const handle = await fsGetHandle();
+      if (!handle) return;
+      const ok = await fsPermission(handle);
+      if (!ok) return;
+      try {
+        const file   = await handle.getFile();
+        const parsed = JSON.parse(await file.text());
+        const data   = Array.isArray(parsed) ? parsed : parsed.investments;
+        if (Array.isArray(data)) setInvestments(data);
+      } catch {}
+      fileHandleRef.current = handle;
+      setSyncStatus('connected');
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-save to file whenever investments change
+  useEffect(() => {
+    if (!fileHandleRef.current) return;
+    clearTimeout(saveTimerRef.current);
+    setSyncStatus('saving');
+    saveTimerRef.current = setTimeout(async () => {
+      try {
+        await fsWrite(fileHandleRef.current, investments);
+        setSyncStatus('connected');
+      } catch {
+        setSyncStatus('error');
+      }
+    }, 800);
+  }, [investments]);
+
   const endingSoon = investments.filter((i) => {
     if (i.status !== 'active') return false;
     const d = getDaysLeft(i.endDate);
     return d >= 0 && d <= 7;
   }).length;
+
+  const connectToFile = async () => {
+    if (!FS_SUPPORTED) { alert('File sync requires Chrome or Edge.'); return; }
+    try {
+      let handle;
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: 'investtrack-data.json',
+          types: [{ description: 'InvestTrack Data', accept: { 'application/json': ['.json'] } }],
+        });
+      } catch (e) { if (e.name === 'AbortError') return; throw e; }
+
+      // If the file already has data, offer to restore it
+      try {
+        const file   = await handle.getFile();
+        const parsed = JSON.parse(await file.text());
+        const data   = Array.isArray(parsed) ? parsed : parsed.investments;
+        if (Array.isArray(data) && data.length > 0) {
+          if (window.confirm(`Found ${data.length} investment${data.length !== 1 ? 's' : ''} in this file. Load them? Your current data will be replaced.`)) {
+            setInvestments(data);
+          }
+        }
+      } catch {} // empty or new file — fine, we'll write to it
+
+      fileHandleRef.current = handle;
+      await fsSaveHandle(handle);
+      setSyncStatus('saving');
+      try {
+        await fsWrite(handle, investments);
+        setSyncStatus('connected');
+      } catch { setSyncStatus('error'); }
+    } catch { setSyncStatus('error'); }
+  };
 
   const exportData = () => {
     const payload = { version: 1, exportedAt: new Date().toISOString(), investments };
@@ -1181,6 +1303,31 @@ function App() {
               {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
             </h1>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {/* File sync */}
+              {FS_SUPPORTED && (
+                <button
+                  onClick={syncStatus === 'connected' || syncStatus === 'saving' ? undefined : connectToFile}
+                  title={
+                    syncStatus === 'connected' ? 'Auto-saving to file'  :
+                    syncStatus === 'saving'    ? 'Saving…'              :
+                    syncStatus === 'error'     ? 'Sync error — click to reconnect' :
+                    'Sync to a local file for auto-save'
+                  }
+                  style={{
+                    ...S.btn('ghost'),
+                    padding: '6px 10px', borderRadius: '8px',
+                    backgroundColor: C.surface,
+                    border: `1px solid ${syncStatus === 'connected' || syncStatus === 'saving' ? C.green : syncStatus === 'error' ? C.red : C.border}`,
+                    display: 'flex', alignItems: 'center', gap: 5,
+                    fontSize: '12px', fontWeight: '600', whiteSpace: 'nowrap',
+                    color:  syncStatus === 'connected' || syncStatus === 'saving' ? C.green : syncStatus === 'error' ? C.red : C.slate,
+                    cursor: syncStatus === 'connected' || syncStatus === 'saving' ? 'default' : 'pointer',
+                  }}
+                >
+                  <Icon name="cloud" size={15} color={syncStatus === 'connected' || syncStatus === 'saving' ? C.green : syncStatus === 'error' ? C.red : C.slate} />
+                  {syncStatus === 'connected' ? 'Synced' : syncStatus === 'saving' ? 'Saving…' : syncStatus === 'error' ? 'Sync error' : 'Sync to file'}
+                </button>
+              )}
               {/* Export */}
               <button
                 onClick={exportData}
