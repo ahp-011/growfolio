@@ -1159,7 +1159,7 @@ function App() {
       </tr>`).join('');
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<title>InvestTrack Report</title>
+<title>Growfolio Report</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;padding:40px;font-size:13px}
@@ -1181,7 +1181,7 @@ function App() {
   .footer{margin-top:32px;font-size:11px;color:#94a3b8;text-align:center}
   @media print{body{padding:20px}}
 </style></head><body>
-  <h1>InvestTrack — Portfolio Report</h1>
+  <h1>Growfolio — Portfolio Report</h1>
   <div class="meta">Generated on ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
   <div class="stats">
     <div class="stat"><div class="stat-label">Total Invested</div><div class="stat-value">${fmtEN(totalInv)}</div></div>
@@ -1195,7 +1195,7 @@ function App() {
   ${completed.length > 0 ? `<h2>Completed Investments (${completed.length})</h2>
   <table><thead><tr><th>Name</th><th>Category</th><th class="r">Invested</th><th class="r">ROI</th><th class="r">Return</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
   <tbody>${rows(completed)}</tbody></table>` : ''}
-  <div class="footer">InvestTrack Portfolio Manager · ${new Date().getFullYear()}</div>
+  <div class="footer">Growfolio Portfolio Manager · ${new Date().getFullYear()}</div>
 </body></html>`;
 
     const win = window.open('', '_blank');
@@ -1226,7 +1226,7 @@ function App() {
               <LogoMark size={36} />
               <div>
                 <div style={{ fontSize: '16px', fontWeight: '800', color: C.text, letterSpacing: '-0.4px', lineHeight: 1.15 }}>
-                  Invest<span style={{ color: C.green }}>Track</span>
+                  Grow<span style={{ color: C.green }}>folio</span>
                 </div>
                 <div style={{ fontSize: '9.5px', fontWeight: '600', color: C.muted, letterSpacing: '1.2px', textTransform: 'uppercase', marginTop: '2px' }}>
                   Portfolio Manager
