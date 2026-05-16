@@ -7,7 +7,7 @@ const genId = () => Date.now().toString(36) + Math.random().toString(36).substr(
 const EN_TO_BN = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
 const toBD = (s) => s.replace(/[0-9]/g, (d) => EN_TO_BN[d]);
 const fmtWith = (n, bn) => {
-  const s = '৳' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const s = '৳' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   return bn ? toBD(s) : s;
 };
 const fmtEN = (n) => fmtWith(n, false);
@@ -208,7 +208,7 @@ function slicePath(cx, cy, outerR, innerR, start, end) {
 }
 
 function CategoryBreakdown({ investments }) {
-  const { C, fmt } = useTheme();
+  const { C, fmt, toN } = useTheme();
   const S = getStyles(C);
 
   const active = investments.filter((i) => i.status === 'active');
@@ -254,7 +254,7 @@ function CategoryBreakdown({ investments }) {
             <circle cx={cx} cy={cy} r={innerR - 1} fill={C.surface} />
             <text x={cx} y={cy - 10} textAnchor="middle" fontSize="11" fill={C.muted} fontFamily="Inter,sans-serif">categories</text>
             <text x={cx} y={cy + 12} textAnchor="middle" fontSize="22" fontWeight="700" fill={C.text} fontFamily="Inter,sans-serif">
-              {data.length}
+              {toN(data.length)}
             </text>
           </svg>
         </div>
@@ -272,7 +272,7 @@ function CategoryBreakdown({ investments }) {
                   </div>
                   <div>
                     <span style={{ fontSize: '13px', fontWeight: '600', color: C.text }}>{fmt(d.value)}</span>
-                    <span style={{ fontSize: '11px', color: C.muted, marginLeft: 6 }}>{pct.toFixed(1)}%</span>
+                    <span style={{ fontSize: '11px', color: C.muted, marginLeft: 6 }}>{toN(pct.toFixed(1))}%</span>
                   </div>
                 </div>
                 <div style={{ height: 5, backgroundColor: C.border, borderRadius: 3, overflow: 'hidden' }}>
@@ -312,7 +312,7 @@ function StatCard({ label, value, sub, accent, icon }) {
 /* ─────────────────────────── NOTIFICATION BANNER ─────────────────────────── */
 
 function NotificationBanner({ investments }) {
-  const { C } = useTheme();
+  const { C, toN } = useTheme();
   const ending = investments.filter((inv) => {
     if (inv.status !== 'active') return false;
     const d = getDaysLeft(inv.endDate);
@@ -324,13 +324,13 @@ function NotificationBanner({ investments }) {
       <Icon name="bell" size={18} color={C.amber} style={{ marginTop: 1 }} />
       <div>
         <div style={{ fontWeight: '600', fontSize: '14px', color: C.amberText, marginBottom: '4px' }}>
-          {ending.length} investment{ending.length > 1 ? 's' : ''} ending within 7 days
+          {toN(ending.length)} investment{ending.length > 1 ? 's' : ''} ending within 7 days
         </div>
         {ending.map((inv) => {
           const d = getDaysLeft(inv.endDate);
           return (
             <div key={inv.id} style={{ fontSize: '13px', color: C.amberText, marginTop: '2px' }}>
-              <strong>{inv.name}</strong> — {d === 0 ? 'ends today' : `${d} day${d > 1 ? 's' : ''} left`}
+              <strong>{inv.name}</strong> — {d === 0 ? 'ends today' : `${toN(d)} day${d > 1 ? 's' : ''} left`}
             </div>
           );
         })}
@@ -354,7 +354,7 @@ function ProgressBar({ pct, color }) {
 /* ─────────────────────────── INVESTMENT CARD ─────────────────────────── */
 
 function InvestmentCard({ investment: inv, onComplete, onDelete }) {
-  const { C, fmt } = useTheme();
+  const { C, fmt, toN } = useTheme();
   const S = getStyles(C);
   const days   = getDaysLeft(inv.endDate);
   const prog   = calcProgress(inv.startDate, inv.endDate);
@@ -364,7 +364,7 @@ function InvestmentCard({ investment: inv, onComplete, onDelete }) {
   const profit = ret - inv.amount;
 
   const badgeType = inv.status === 'completed' ? 'completed' : soon ? 'warning' : over ? 'overdue' : 'active';
-  const badgeText = inv.status === 'completed' ? 'Completed' : soon ? `${days}d left` : over ? 'Overdue' : 'Active';
+  const badgeText = inv.status === 'completed' ? 'Completed' : soon ? `${toN(days)}d left` : over ? 'Overdue' : 'Active';
   const barColor  = soon ? C.amber : over || inv.status === 'completed' ? C.muted : C.green;
 
   return (
@@ -404,7 +404,7 @@ function InvestmentCard({ investment: inv, onComplete, onDelete }) {
         </div>
         <div>
           <div style={{ fontSize: '11px', color: C.muted, marginBottom: '3px' }}>ROI / PROFIT</div>
-          <div style={{ fontSize: '15px', fontWeight: '700', color: C.green }}>{inv.estimatedROI}% / {fmt(profit)}</div>
+          <div style={{ fontSize: '15px', fontWeight: '700', color: C.green }}>{toN(inv.estimatedROI)}% / {fmt(profit)}</div>
         </div>
       </div>
 
@@ -412,7 +412,7 @@ function InvestmentCard({ investment: inv, onComplete, onDelete }) {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: C.muted }}>
             <span>Time elapsed</span>
-            <span>{Math.round(prog)}%</span>
+            <span>{toN(Math.round(prog))}%</span>
           </div>
           <ProgressBar pct={prog} color={barColor} />
         </div>
@@ -562,7 +562,7 @@ function AddInvestmentModal({ onAdd, onClose }) {
 /* ─────────────────────────── DASHBOARD TAB ─────────────────────────── */
 
 function DashboardTab({ investments, onTabChange, onOpenAdd }) {
-  const { C, fmt } = useTheme();
+  const { C, fmt, toN } = useTheme();
   const S = getStyles(C);
   const active        = investments.filter((i) => i.status === 'active');
   const totalInvested = active.reduce((s, i) => s + i.amount, 0);
@@ -574,9 +574,9 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
       <NotificationBanner investments={investments} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <StatCard label="Total Invested"   value={fmt(totalInvested)} sub={`${active.length} active position${active.length !== 1 ? 's' : ''}`} accent={C.blue}   icon="briefcase" />
-        <StatCard label="Expected Returns" value={fmt(profit)}       sub={`${totalInvested > 0 ? ((profit / totalInvested) * 100).toFixed(1) : '0.0'}% portfolio ROI`} accent={C.purple} icon="trending"  />
-        <StatCard label="Active Positions" value={String(active.length)} sub="currently running"                                                accent={C.green}  icon="chart"     />
+        <StatCard label="Total Invested"   value={fmt(totalInvested)} sub={`${toN(active.length)} active position${active.length !== 1 ? 's' : ''}`} accent={C.blue}   icon="briefcase" />
+        <StatCard label="Expected Returns" value={fmt(profit)}       sub={`${toN(totalInvested > 0 ? ((profit / totalInvested) * 100).toFixed(1) : '0.0')}% portfolio ROI`} accent={C.purple} icon="trending"  />
+        <StatCard label="Active Positions" value={toN(active.length)} sub="currently running"                                                  accent={C.green}  icon="chart"     />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -604,9 +604,9 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
             const over = d < 0;
             const barColor = soon ? C.amber : over ? C.muted : C.green;
             const daysLabel = over
-              ? `${Math.abs(d)} day${Math.abs(d) !== 1 ? 's' : ''} overdue`
+              ? `${toN(Math.abs(d))} day${Math.abs(d) !== 1 ? 's' : ''} overdue`
               : d === 0 ? 'ends today'
-              : `${d} day${d !== 1 ? 's' : ''} left`;
+              : `${toN(d)} day${d !== 1 ? 's' : ''} left`;
             return (
               <div key={inv.id}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
@@ -616,13 +616,13 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '14px', fontWeight: '600', color: C.text }}>{fmt(inv.amount)}</div>
-                    <div style={{ fontSize: '12px', color: C.green }}>+{inv.estimatedROI}% ROI</div>
+                    <div style={{ fontSize: '12px', color: C.green }}>+{toN(inv.estimatedROI)}% ROI</div>
                   </div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: C.muted, marginBottom: 4 }}>
                   <span>{fmtDate(inv.startDate)} → {fmtDate(inv.endDate)}</span>
                   <span style={{ color: soon ? C.amber : over ? C.red : C.muted, fontWeight: soon || over ? '600' : '400' }}>
-                    {Math.round(prog)}% · {daysLabel}
+                    {toN(Math.round(prog))}% · {daysLabel}
                   </span>
                 </div>
                 <div style={{ height: 10, backgroundColor: C.border, borderRadius: 5, overflow: 'hidden' }}>
@@ -638,7 +638,7 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
 
         {active.length > 4 && (
           <div style={{ textAlign: 'center', marginTop: 16, fontSize: '13px', color: C.muted }}>
-            +{active.length - 4} more —{' '}
+            +{toN(active.length - 4)} more —{' '}
             <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), padding: 0, fontSize: '13px', color: C.green, display: 'inline' }}>
               view all
             </button>
@@ -668,7 +668,7 @@ function AnalyticsTab({ investments }) {
 /* ─────────────────────────── INVESTMENTS TAB ─────────────────────────── */
 
 function InvestmentsTab({ investments, onAdd, onComplete, onDelete }) {
-  const { C } = useTheme();
+  const { C, toN } = useTheme();
   const S = getStyles(C);
   const [filter, setFilter] = useState('active');
   const [showModal, setShowModal] = useState(false);
@@ -687,7 +687,7 @@ function InvestmentsTab({ investments, onAdd, onComplete, onDelete }) {
       <div style={S.card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div style={{ fontSize: '16px', fontWeight: '600', color: C.text }}>
-            Positions <span style={{ fontSize: '14px', fontWeight: '400', color: C.muted }}>({filtered.length})</span>
+            Positions <span style={{ fontSize: '14px', fontWeight: '400', color: C.muted }}>({toN(filtered.length)})</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ display: 'flex', gap: 4, backgroundColor: C.bg, borderRadius: 10, padding: 4 }}>
@@ -704,7 +704,7 @@ function InvestmentsTab({ investments, onAdd, onComplete, onDelete }) {
                     transition: 'all 0.15s',
                   }}
                 >
-                  {f.charAt(0).toUpperCase() + f.slice(1)} ({counts[f]})
+                  {f.charAt(0).toUpperCase() + f.slice(1)} ({toN(counts[f])})
                 </button>
               ))}
             </div>
@@ -1210,7 +1210,7 @@ function App() {
   const deleteInv     = (id)  => { if (window.confirm('Delete this investment?')) setInvestments((p) => p.filter((i) => i.id !== id)); };
 
   return (
-    <ThemeContext.Provider value={{ C, dark, bangla, fmt: (n) => fmtWith(n, bangla) }}>
+    <ThemeContext.Provider value={{ C, dark, bangla, fmt: (n) => fmtWith(n, bangla), toN: (s) => bangla ? toBD(String(s)) : String(s) }}>
       <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif", minHeight: '100vh', backgroundColor: C.bg, color: C.text, display: 'flex' }}>
 
         {/* ── Sidebar ── */}
