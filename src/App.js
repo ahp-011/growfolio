@@ -4,7 +4,13 @@ import emailjs from '@emailjs/browser';
 /* ─────────────────────────── UTILITIES ─────────────────────────── */
 
 const genId = () => Date.now().toString(36) + Math.random().toString(36).substr(2);
-const fmt = (n) => '৳' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const EN_TO_BN = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+const toBD = (s) => s.replace(/[0-9]/g, (d) => EN_TO_BN[d]);
+const fmtWith = (n, bn) => {
+  const s = '৳' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return bn ? toBD(s) : s;
+};
+const fmtEN = (n) => fmtWith(n, false);
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const getDaysLeft = (endDate) => Math.ceil((new Date(endDate) - new Date()) / 86400000);
 const calcProgress = (startDate, endDate) => {
@@ -101,9 +107,9 @@ const sendReminderEmail = (cfg, inv, days) =>
     investment_name: inv.name,
     end_date:        fmtDate(inv.endDate),
     days_left:       String(days),
-    amount:          fmt(inv.amount),
-    expected_return: fmt(inv.amount * (1 + inv.estimatedROI / 100)),
-    profit:          fmt(inv.amount * inv.estimatedROI / 100),
+    amount:          fmtEN(inv.amount),
+    expected_return: fmtEN(inv.amount * (1 + inv.estimatedROI / 100)),
+    profit:          fmtEN(inv.amount * inv.estimatedROI / 100),
   }, cfg.publicKey);
 
 /* ─────────────────────────── PROFILE ─────────────────────────── */
@@ -202,7 +208,7 @@ function slicePath(cx, cy, outerR, innerR, start, end) {
 }
 
 function CategoryBreakdown({ investments }) {
-  const { C } = useTheme();
+  const { C, fmt } = useTheme();
   const S = getStyles(C);
 
   const active = investments.filter((i) => i.status === 'active');
@@ -348,7 +354,7 @@ function ProgressBar({ pct, color }) {
 /* ─────────────────────────── INVESTMENT CARD ─────────────────────────── */
 
 function InvestmentCard({ investment: inv, onComplete, onDelete }) {
-  const { C } = useTheme();
+  const { C, fmt } = useTheme();
   const S = getStyles(C);
   const days   = getDaysLeft(inv.endDate);
   const prog   = calcProgress(inv.startDate, inv.endDate);
@@ -556,7 +562,7 @@ function AddInvestmentModal({ onAdd, onClose }) {
 /* ─────────────────────────── DASHBOARD TAB ─────────────────────────── */
 
 function DashboardTab({ investments, onTabChange, onOpenAdd }) {
-  const { C } = useTheme();
+  const { C, fmt } = useTheme();
   const S = getStyles(C);
   const active        = investments.filter((i) => i.status === 'active');
   const totalInvested = active.reduce((s, i) => s + i.amount, 0);
@@ -1058,6 +1064,10 @@ function App() {
     try { return localStorage.getItem('it_dark') === 'true'; }
     catch { return false; }
   });
+  const [bangla, setBangla] = useState(() => {
+    try { return localStorage.getItem('it_bangla') === 'true'; }
+    catch { return false; }
+  });
 
   const C = dark ? darkC : lightC;
   const S = getStyles(C);
@@ -1092,6 +1102,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('it_dark', dark);
   }, [dark]);
+
+  useEffect(() => {
+    localStorage.setItem('it_bangla', bangla);
+  }, [bangla]);
 
   // Restore file handle from IndexedDB on mount and load data from file
   useEffect(() => {
@@ -1136,9 +1150,9 @@ function App() {
       <tr>
         <td>${inv.name}</td>
         <td>${inv.category || '—'}</td>
-        <td class="r">${fmt(inv.amount)}</td>
+        <td class="r">${fmtEN(inv.amount)}</td>
         <td class="r">${inv.estimatedROI}%</td>
-        <td class="r">${fmt(inv.amount * (1 + inv.estimatedROI / 100))}</td>
+        <td class="r">${fmtEN(inv.amount * (1 + inv.estimatedROI / 100))}</td>
         <td>${fmtDate(inv.startDate)}</td>
         <td>${fmtDate(inv.endDate)}</td>
         <td><span class="badge ${inv.status}">${inv.status}</span></td>
@@ -1170,8 +1184,8 @@ function App() {
   <h1>InvestTrack — Portfolio Report</h1>
   <div class="meta">Generated on ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
   <div class="stats">
-    <div class="stat"><div class="stat-label">Total Invested</div><div class="stat-value">${fmt(totalInv)}</div></div>
-    <div class="stat"><div class="stat-label">Expected Profit</div><div class="stat-value">${fmt(totalRet - totalInv)}</div></div>
+    <div class="stat"><div class="stat-label">Total Invested</div><div class="stat-value">${fmtEN(totalInv)}</div></div>
+    <div class="stat"><div class="stat-label">Expected Profit</div><div class="stat-value">${fmtEN(totalRet - totalInv)}</div></div>
     <div class="stat"><div class="stat-label">Active Positions</div><div class="stat-value">${active.length}</div></div>
     <div class="stat"><div class="stat-label">Completed</div><div class="stat-value">${completed.length}</div></div>
   </div>
@@ -1196,7 +1210,7 @@ function App() {
   const deleteInv     = (id)  => { if (window.confirm('Delete this investment?')) setInvestments((p) => p.filter((i) => i.id !== id)); };
 
   return (
-    <ThemeContext.Provider value={{ C, dark }}>
+    <ThemeContext.Provider value={{ C, dark, bangla, fmt: (n) => fmtWith(n, bangla) }}>
       <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif", minHeight: '100vh', backgroundColor: C.bg, color: C.text, display: 'flex' }}>
 
         {/* ── Sidebar ── */}
@@ -1334,6 +1348,24 @@ function App() {
                   </button>
                 );
               })()}
+              {/* Bangla numeral toggle */}
+              <button
+                onClick={() => setBangla((b) => !b)}
+                title={bangla ? 'Switch to English numerals' : 'বাংলা সংখ্যায় দেখুন'}
+                style={{
+                  ...S.btn('ghost'),
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  backgroundColor: bangla ? C.greenBg : C.surface,
+                  border: `1px solid ${bangla ? C.green : C.border}`,
+                  color: bangla ? C.green : C.slate,
+                  fontSize: '15px',
+                  fontWeight: '700',
+                  lineHeight: 1,
+                }}
+              >
+                অ
+              </button>
               {/* Dark mode toggle */}
               <button
                 onClick={() => setDark((d) => !d)}
