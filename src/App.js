@@ -1246,6 +1246,29 @@ function App() {
               );
             })}
           </nav>
+
+          {/* Profile */}
+          <div style={{ borderTop: `1px solid ${C.border}`, padding: '12px 14px', width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{
+              width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
+              backgroundColor: profile.avatarColor || AVATAR_COLORS[0],
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '12px', fontWeight: '700', color: '#fff',
+            }}>
+              {getInitials(profile.name) ?? <Icon name="user" size={15} color="#fff" />}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: '13px', fontWeight: '600', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {profile.name || 'Your Name'}
+              </div>
+              <div style={{ fontSize: '11px', color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {profile.title || profile.email || 'Set up profile'}
+              </div>
+            </div>
+            <button onClick={() => setShowProfile(true)} title="Edit profile" style={{ ...S.btn('ghost'), padding: 4, flexShrink: 0 }}>
+              <Icon name="edit" size={13} color={C.muted} />
+            </button>
+          </div>
         </aside>
 
         {/* ── Main content ── */}
@@ -1316,19 +1339,6 @@ function App() {
                 }}
               >
                 <Icon name={dark ? 'sun' : 'moon'} size={18} color={C.slate} />
-              </button>
-              {/* Profile */}
-              <button
-                onClick={() => setShowProfile(true)}
-                title="Edit profile"
-                style={{
-                  width: 36, height: 36, borderRadius: '50%', border: 'none', cursor: 'pointer',
-                  backgroundColor: profile.avatarColor || AVATAR_COLORS[0],
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: '13px', fontWeight: '700', color: '#fff', flexShrink: 0,
-                }}
-              >
-                {getInitials(profile.name) ?? <Icon name="user" size={16} color="#fff" />}
               </button>
               {activeTab === 'dashboard' && (
                 <button onClick={() => setShowAddModal(true)} style={{ ...S.btn('primary'), padding: '10px 18px', borderRadius: 9 }}>
