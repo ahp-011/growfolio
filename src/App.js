@@ -54,7 +54,7 @@ function Icon({ name, size = 20, color = 'currentColor', style }) {
 
 /* ─────────────────────────── LOGO MARK ─────────────────────────── */
 
-function LogoMark({ width = 140, dark: isDark = false }) {
+function LogoMark({ width = '100%', dark: isDark = false }) {
   return (
     <img
       src="/growfolio-logo.svg"
@@ -1213,8 +1213,8 @@ function App() {
           paddingTop: 24, paddingBottom: 20,
         }}>
           {/* Logo */}
-          <div style={{ marginBottom: 28, paddingInline: 20 }}>
-            <LogoMark width={148} dark={dark} />
+          <div style={{ marginBottom: 28, padding: '0 12px', width: '100%', boxSizing: 'border-box' }}>
+            <LogoMark width="100%" dark={dark} />
           </div>
 
           {/* Nav */}
