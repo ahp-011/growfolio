@@ -1206,19 +1206,21 @@ function App() {
 
         {/* ── Sidebar ── */}
         <aside style={{
-          width: 200, flexShrink: 0, backgroundColor: C.surface,
+          width: 220, flexShrink: 0, backgroundColor: C.surface,
           borderRight: `1px solid ${C.border}`,
-          display: 'flex', flexDirection: 'column', alignItems: 'center',
+          display: 'flex', flexDirection: 'column',
           position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 50,
-          paddingBottom: 20,
         }}>
-          {/* Logo */}
-          <div style={{ padding: '18px 12px 14px', width: '100%', boxSizing: 'border-box', borderBottom: `1px solid ${C.border}`, marginBottom: 10 }}>
+          {/* Logo + tagline */}
+          <div style={{ padding: '24px 20px 20px' }}>
             <LogoMark width="100%" dark={dark} />
+            <div style={{ fontSize: '10px', fontWeight: '700', color: C.green, letterSpacing: '1.2px', textTransform: 'uppercase', marginTop: 6 }}>
+              Track Your Money Always
+            </div>
           </div>
 
           {/* Nav */}
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', padding: '0 12px', flex: 1 }}>
+          <nav style={{ flex: 1, padding: '4px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -1226,21 +1228,18 @@ function App() {
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   style={{
-                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 12,
                     padding: '10px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                    fontFamily: 'inherit', fontSize: '14px', fontWeight: isActive ? '600' : '500',
+                    fontFamily: 'inherit', fontSize: '14px', fontWeight: isActive ? '600' : '400',
                     backgroundColor: isActive ? C.greenBg : 'transparent',
                     color: isActive ? C.green : C.slate,
-                    position: 'relative', transition: 'background 0.15s, color 0.15s',
+                    textAlign: 'left', transition: 'background 0.15s, color 0.15s',
                   }}
                 >
                   <Icon name={tab.icon} size={18} color={isActive ? C.green : C.muted} />
                   {tab.label}
                   {tab.id === 'investments' && endingSoon > 0 && (
-                    <span style={{
-                      marginLeft: 'auto', width: 8, height: 8,
-                      backgroundColor: C.amber, borderRadius: '50%',
-                    }} />
+                    <span style={{ marginLeft: 'auto', width: 8, height: 8, backgroundColor: C.amber, borderRadius: '50%' }} />
                   )}
                 </button>
               );
@@ -1248,14 +1247,14 @@ function App() {
           </nav>
 
           {/* Profile */}
-          <div style={{ borderTop: `1px solid ${C.border}`, padding: '12px 14px', width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{
-              width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
+              width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
               backgroundColor: profile.avatarColor || AVATAR_COLORS[0],
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '12px', fontWeight: '700', color: '#fff',
+              fontSize: '13px', fontWeight: '700', color: '#fff',
             }}>
-              {getInitials(profile.name) ?? <Icon name="user" size={15} color="#fff" />}
+              {getInitials(profile.name) ?? <Icon name="user" size={16} color="#fff" />}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: '13px', fontWeight: '600', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -1272,7 +1271,7 @@ function App() {
         </aside>
 
         {/* ── Main content ── */}
-        <main style={{ marginLeft: 200, flex: 1, padding: 28, minHeight: '100vh' }}>
+        <main style={{ marginLeft: 220, flex: 1, padding: 28, minHeight: '100vh' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
             <h1 style={{ fontSize: '22px', fontWeight: '700', color: C.text, margin: 0 }}>
               {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
