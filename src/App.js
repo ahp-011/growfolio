@@ -1218,7 +1218,7 @@ function App() {
           </div>
 
           {/* Nav */}
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', padding: '0 12px' }}>
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', padding: '0 12px', flex: 1 }}>
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
