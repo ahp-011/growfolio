@@ -56,23 +56,7 @@ function Icon({ name, size = 20, color = 'currentColor', style }) {
 
 function LogoMark({ size = 36 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
-      <defs>
-        <linearGradient id="logo-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#059669" />
-          <stop offset="1" stopColor="#0ea5e9" />
-        </linearGradient>
-      </defs>
-      <rect width="36" height="36" rx="10" fill="url(#logo-grad)" />
-      {/* glow layer */}
-      <polyline points="7,25 13,17 19,21 26,11" stroke="rgba(255,255,255,0.3)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      {/* chart line */}
-      <polyline points="7,25 13,17 19,21 26,11" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      {/* peak dot — outer ring */}
-      <circle cx="26" cy="11" r="3.5" fill="white" />
-      {/* peak dot — inner fill matches gradient */}
-      <circle cx="26" cy="11" r="1.8" fill="url(#logo-grad)" />
-    </svg>
+    <img src="/growfolio-logo.svg" alt="Growfolio" width={size} height={size} style={{ display: 'block', flexShrink: 0 }} />
   );
 }
 
