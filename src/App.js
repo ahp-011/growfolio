@@ -54,9 +54,16 @@ function Icon({ name, size = 20, color = 'currentColor', style }) {
 
 /* ─────────────────────────── LOGO MARK ─────────────────────────── */
 
-function LogoMark({ size = 36 }) {
+function LogoMark({ width = 140, dark: isDark = false }) {
   return (
-    <img src="/growfolio-logo.svg" alt="Growfolio" width={size} height={size} style={{ display: 'block', flexShrink: 0 }} />
+    <img
+      src="/growfolio-logo.svg"
+      alt="Growfolio"
+      style={{
+        width, height: 'auto', display: 'block',
+        filter: isDark ? 'invert(1) brightness(2)' : 'none',
+      }}
+    />
   );
 }
 
@@ -1199,38 +1206,40 @@ function App() {
 
         {/* ── Sidebar ── */}
         <aside style={{
-          width: 80, flexShrink: 0, backgroundColor: C.surface,
+          width: 200, flexShrink: 0, backgroundColor: C.surface,
           borderRight: `1px solid ${C.border}`,
           display: 'flex', flexDirection: 'column', alignItems: 'center',
           position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 50,
-          paddingTop: 20, paddingBottom: 20,
+          paddingTop: 24, paddingBottom: 20,
         }}>
           {/* Logo */}
-          <div style={{ marginBottom: 28 }}>
-            <LogoMark size={56} />
+          <div style={{ marginBottom: 28, paddingInline: 20 }}>
+            <LogoMark width={148} dark={dark} />
           </div>
 
-          {/* Nav icons */}
-          <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flex: 1 }}>
+          {/* Nav */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', padding: '0 12px' }}>
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  title={tab.label}
                   style={{
-                    width: 48, height: 48, borderRadius: 12, border: 'none', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '10px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                    fontFamily: 'inherit', fontSize: '14px', fontWeight: isActive ? '600' : '500',
                     backgroundColor: isActive ? C.greenBg : 'transparent',
-                    position: 'relative', transition: 'background 0.15s',
+                    color: isActive ? C.green : C.slate,
+                    position: 'relative', transition: 'background 0.15s, color 0.15s',
                   }}
                 >
-                  <Icon name={tab.icon} size={22} color={isActive ? C.green : C.muted} />
+                  <Icon name={tab.icon} size={18} color={isActive ? C.green : C.muted} />
+                  {tab.label}
                   {tab.id === 'investments' && endingSoon > 0 && (
                     <span style={{
-                      position: 'absolute', top: 8, right: 8, width: 8, height: 8,
-                      backgroundColor: C.amber, borderRadius: '50%', border: `2px solid ${C.surface}`,
+                      marginLeft: 'auto', width: 8, height: 8,
+                      backgroundColor: C.amber, borderRadius: '50%',
                     }} />
                   )}
                 </button>
@@ -1240,7 +1249,7 @@ function App() {
         </aside>
 
         {/* ── Main content ── */}
-        <main style={{ marginLeft: 80, flex: 1, padding: 28, minHeight: '100vh' }}>
+        <main style={{ marginLeft: 200, flex: 1, padding: 28, minHeight: '100vh' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
             <h1 style={{ fontSize: '22px', fontWeight: '700', color: C.text, margin: 0 }}>
               {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
