@@ -1199,105 +1199,48 @@ function App() {
 
         {/* ── Sidebar ── */}
         <aside style={{
-          width: 240, flexShrink: 0, backgroundColor: C.surface,
+          width: 80, flexShrink: 0, backgroundColor: C.surface,
           borderRight: `1px solid ${C.border}`,
-          display: 'flex', flexDirection: 'column',
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
           position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 50,
+          paddingTop: 20, paddingBottom: 20,
         }}>
           {/* Logo */}
-          <div style={{ padding: '24px 20px', borderBottom: `1px solid ${C.border}` }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-              <LogoMark size={36} />
-              <div>
-                <div style={{ fontSize: '16px', fontWeight: '800', color: C.text, letterSpacing: '-0.4px', lineHeight: 1.15 }}>
-                  Grow<span style={{ color: C.green }}>folio</span>
-                </div>
-                <div style={{ fontSize: '9.5px', fontWeight: '600', color: C.muted, letterSpacing: '1.2px', textTransform: 'uppercase', marginTop: '2px' }}>
-                  Portfolio Manager
-                </div>
-              </div>
-            </div>
+          <div style={{ marginBottom: 28 }}>
+            <LogoMark size={56} />
           </div>
 
-          {/* Nav items */}
-          <nav style={{ padding: '16px 10px', flex: 1 }}>
-            <div style={{ fontSize: '11px', fontWeight: '600', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.8px', padding: '4px 10px', marginBottom: 6 }}>
-              Menu
-            </div>
+          {/* Nav icons */}
+          <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flex: 1 }}>
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
+                  title={tab.label}
                   style={{
-                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '10px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                    fontFamily: 'inherit', fontSize: '14px', fontWeight: isActive ? '600' : '500',
+                    width: 48, height: 48, borderRadius: 12, border: 'none', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
                     backgroundColor: isActive ? C.greenBg : 'transparent',
-                    color: isActive ? C.green : C.slate,
-                    marginBottom: 2, textAlign: 'left', transition: 'background 0.15s, color 0.15s',
+                    position: 'relative', transition: 'background 0.15s',
                   }}
                 >
-                  <Icon name={tab.icon} size={18} color={isActive ? C.green : C.muted} />
-                  {tab.label}
+                  <Icon name={tab.icon} size={22} color={isActive ? C.green : C.muted} />
                   {tab.id === 'investments' && endingSoon > 0 && (
                     <span style={{
-                      marginLeft: 'auto', width: 18, height: 18,
-                      backgroundColor: C.amber, borderRadius: '50%',
-                      fontSize: '10px', fontWeight: '700', color: '#fff',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      {endingSoon}
-                    </span>
+                      position: 'absolute', top: 8, right: 8, width: 8, height: 8,
+                      backgroundColor: C.amber, borderRadius: '50%', border: `2px solid ${C.surface}`,
+                    }} />
                   )}
                 </button>
               );
             })}
           </nav>
-
-          {/* Ending-soon pill */}
-          {endingSoon > 0 && (
-            <div style={{ margin: '0 12px 8px', padding: '12px 14px', backgroundColor: C.amberBg, borderRadius: 10, border: `1px solid ${C.amber}44` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Icon name="bell" size={15} color={C.amber} />
-                <span style={{ fontSize: '13px', fontWeight: '600', color: C.amberText }}>
-                  {endingSoon} ending soon
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Profile */}
-          <div style={{ borderTop: `1px solid ${C.border}`, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-              backgroundColor: profile.avatarColor || AVATAR_COLORS[0],
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '13px', fontWeight: '700', color: '#fff',
-            }}>
-              {getInitials(profile.name) ?? <Icon name="user" size={16} color="#fff" />}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '13px', fontWeight: '600', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {profile.name || 'Your Name'}
-              </div>
-              <div style={{ fontSize: '11px', color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {profile.title || profile.email || 'Set up your profile'}
-              </div>
-            </div>
-            <button
-              onClick={() => setShowProfile(true)}
-              title="Edit profile"
-              style={{ ...S.btn('ghost'), padding: 5, flexShrink: 0 }}
-            >
-              <Icon name="edit" size={14} color={C.muted} />
-            </button>
-          </div>
         </aside>
 
         {/* ── Main content ── */}
-        <main style={{ marginLeft: 240, flex: 1, padding: 28, minHeight: '100vh' }}>
+        <main style={{ marginLeft: 80, flex: 1, padding: 28, minHeight: '100vh' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
             <h1 style={{ fontSize: '22px', fontWeight: '700', color: C.text, margin: 0 }}>
               {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
@@ -1364,6 +1307,19 @@ function App() {
                 }}
               >
                 <Icon name={dark ? 'sun' : 'moon'} size={18} color={C.slate} />
+              </button>
+              {/* Profile */}
+              <button
+                onClick={() => setShowProfile(true)}
+                title="Edit profile"
+                style={{
+                  width: 36, height: 36, borderRadius: '50%', border: 'none', cursor: 'pointer',
+                  backgroundColor: profile.avatarColor || AVATAR_COLORS[0],
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '13px', fontWeight: '700', color: '#fff', flexShrink: 0,
+                }}
+              >
+                {getInitials(profile.name) ?? <Icon name="user" size={16} color="#fff" />}
               </button>
               {activeTab === 'dashboard' && (
                 <button onClick={() => setShowAddModal(true)} style={{ ...S.btn('primary'), padding: '10px 18px', borderRadius: 9 }}>
