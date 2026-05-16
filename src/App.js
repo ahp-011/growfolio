@@ -1210,10 +1210,10 @@ function App() {
           borderRight: `1px solid ${C.border}`,
           display: 'flex', flexDirection: 'column', alignItems: 'center',
           position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 50,
-          paddingTop: 24, paddingBottom: 20,
+          paddingBottom: 20,
         }}>
           {/* Logo */}
-          <div style={{ marginBottom: 28, padding: '0 12px', width: '100%', boxSizing: 'border-box' }}>
+          <div style={{ padding: '18px 12px 14px', width: '100%', boxSizing: 'border-box', borderBottom: `1px solid ${C.border}`, marginBottom: 10 }}>
             <LogoMark width="100%" dark={dark} />
           </div>
 
