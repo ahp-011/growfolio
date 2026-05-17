@@ -1220,7 +1220,7 @@ function App() {
           </div>
 
           {/* Nav */}
-          <nav style={{ flex: 1, padding: '4px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <nav style={{ flex: 1, padding: '4px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -1229,10 +1229,10 @@ function App() {
                   onClick={() => setActiveTab(tab.id)}
                   style={{
                     width: '100%', display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '10px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                    padding: '10px 14px', borderRadius: 12, border: 'none', cursor: 'pointer',
                     fontFamily: 'inherit', fontSize: '14px', fontWeight: isActive ? '600' : '400',
                     backgroundColor: isActive ? C.greenBg : 'transparent',
-                    color: isActive ? C.green : C.slate,
+                    color: isActive ? C.greenText : C.slate,
                     textAlign: 'left', transition: 'background 0.15s, color 0.15s',
                   }}
                 >
@@ -1247,7 +1247,7 @@ function App() {
           </nav>
 
           {/* Profile */}
-          <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 10, borderTop: `1px solid ${C.border}` }}>
             <div style={{
               width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
               backgroundColor: profile.avatarColor || AVATAR_COLORS[0],
