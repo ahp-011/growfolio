@@ -40,6 +40,8 @@ const PATHS = {
   download:  'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4',
   upload:    'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
   cloud:     'M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z',
+  settings:  'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  search:    'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
 };
 
 function Icon({ name, size = 20, color = 'currentColor', style }) {
@@ -117,21 +119,25 @@ const getInitials = (name) =>
 /* ─────────────────────────── THEME ─────────────────────────── */
 
 const lightC = {
-  green:    '#059669', greenBg: '#d1fae5', greenText: '#065f46',
+  orange:   '#059669', orangeBg: '#d1fae5', orangeText: '#065f46',
+  green:    '#10b981', greenBg: '#d1fae5', greenText: '#065f46',
   blue:     '#3b82f6', purple: '#8b5cf6',
   amber:    '#f59e0b', amberBg: '#fef3c7', amberText: '#92400e',
   red:      '#ef4444', redBg: '#fee2e2',   redText: '#991b1b',
-  slate:    '#64748b', border: '#e2e8f0',  bg: '#f1f5f9',
-  surface:  '#ffffff', text: '#1e293b',    muted: '#94a3b8',
+  slate:    '#6b7280', border: '#E5E7EB',  bg: '#FBF9F6',
+  surface:  '#ffffff', text: '#2D3748',    muted: '#9CA3AF',
+  sidebar:  '#F8F9FA',
 };
 
 const darkC = {
+  orange:   '#10b981', orangeBg: '#022c22', orangeText: '#6ee7b7',
   green:    '#10b981', greenBg: '#022c22', greenText: '#6ee7b7',
   blue:     '#60a5fa', purple: '#a78bfa',
   amber:    '#fbbf24', amberBg: '#451a03', amberText: '#fde68a',
   red:      '#f87171', redBg:  '#450a0a',  redText: '#fca5a5',
   slate:    '#94a3b8', border: '#334155',  bg: '#0f172a',
   surface:  '#1e293b', text: '#f1f5f9',    muted: '#64748b',
+  sidebar:  '#1a2332',
 };
 
 const ThemeContext = createContext(null);
@@ -147,7 +153,7 @@ const getStyles = (C) => ({
   },
   btn: (variant = 'primary') => {
     const map = {
-      primary:   { bg: C.green,       color: '#fff',   border: 'none' },
+      primary:   { bg: C.green,        color: '#fff',   border: 'none' },
       secondary: { bg: C.surface,     color: C.green,  border: `1px solid ${C.green}` },
       danger:    { bg: C.surface,     color: C.red,    border: `1px solid ${C.red}44` },
       ghost:     { bg: 'transparent', color: C.slate,  border: 'none' },
@@ -280,23 +286,76 @@ function CategoryBreakdown({ investments }) {
 
 /* ─────────────────────────── STAT CARD ─────────────────────────── */
 
-function StatCard({ label, value, sub, accent, icon }) {
+function StatCard({ label, value, sub, accent, icon, badge, badgeColor }) {
   const { C } = useTheme();
   return (
-    <div style={{ ...getStyles(C).card, padding: '20px 24px', borderLeft: `4px solid ${accent}` }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div>
-          <div style={{ fontSize: '11px', color: C.muted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '8px' }}>
-            {label}
-          </div>
-          <div style={{ fontSize: '26px', fontWeight: '700', color: C.text, lineHeight: 1 }}>{value}</div>
-          {sub && <div style={{ fontSize: '12px', color: C.muted, marginTop: '6px' }}>{sub}</div>}
-        </div>
-        <div style={{ width: 44, height: 44, borderRadius: '10px', backgroundColor: accent + '1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={22} color={accent} />
+    <div style={{
+      backgroundColor: C.surface, borderRadius: '16px', padding: '22px 24px',
+      border: `1px solid ${C.border}`,
+      boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+      position: 'relative', overflow: 'hidden',
+    }}>
+      <div style={{ position: 'absolute', top: -30, right: -30, width: 100, height: 100, borderRadius: '50%', backgroundColor: accent + '12', pointerEvents: 'none' }} />
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
+        <span style={{ fontSize: '11px', fontWeight: '600', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.8px' }}>{label}</span>
+        <div style={{ width: 38, height: 38, borderRadius: '11px', backgroundColor: accent + '18', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <Icon name={icon} size={19} color={accent} />
         </div>
       </div>
+      <div style={{ fontSize: '28px', fontWeight: '800', color: C.text, lineHeight: 1, letterSpacing: '-0.5px', marginBottom: 8 }}>{value}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {badge && (
+          <span style={{ fontSize: '11px', fontWeight: '700', color: badgeColor || C.green, backgroundColor: (badgeColor || C.green) + '18', padding: '3px 8px', borderRadius: '100px' }}>
+            {badge}
+          </span>
+        )}
+        {sub && <span style={{ fontSize: '12px', color: C.muted }}>{sub}</span>}
+      </div>
     </div>
+  );
+}
+
+/* ─────────────────────────── PORTFOLIO CHART ─────────────────────────── */
+
+function PortfolioChart({ investments }) {
+  const { C } = useTheme();
+  const all = investments.filter((i) => i.status === 'active' || i.status === 'completed');
+  if (all.length < 2) return null;
+
+  const sorted = [...all].sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+  const W = 600, H = 110, PAD = 8;
+
+  let cum = 0;
+  const pts = sorted.map((inv) => { cum += inv.amount * (1 + inv.estimatedROI / 100); return cum; });
+
+  const maxY = pts[pts.length - 1];
+  const sx = (i) => (i / (pts.length - 1)) * (W - PAD * 2) + PAD;
+  const sy = (y) => H - PAD - (y / (maxY || 1)) * (H - PAD * 2);
+
+  const pathD = pts.map((y, i) => {
+    const x = sx(i), vy = sy(y);
+    if (i === 0) return `M${x},${vy}`;
+    const px = sx(i - 1), py = sy(pts[i - 1]);
+    const cpx = (px + x) / 2;
+    return `C${cpx},${py} ${cpx},${vy} ${x},${vy}`;
+  }).join(' ');
+
+  const areaD = `${pathD} L${sx(pts.length - 1)},${H} L${sx(0)},${H} Z`;
+
+  return (
+    <svg width="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ display: 'block', borderRadius: '0 0 12px 12px' }}>
+      <defs>
+        <linearGradient id="ogGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={C.orange} stopOpacity="0.18" />
+          <stop offset="100%" stopColor={C.orange} stopOpacity="0.01" />
+        </linearGradient>
+      </defs>
+      <path d={areaD} fill="url(#ogGrad)" />
+      <path d={pathD} fill="none" stroke={C.orange} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      {pts.map((y, i) => (
+        <circle key={i} cx={sx(i)} cy={sy(y)} r="3.5" fill={C.orange} />
+      ))}
+    </svg>
   );
 }
 
@@ -500,7 +559,7 @@ function AddInvestmentModal({ onAdd, onClose }) {
                   style={{
                     padding: '5px 12px', border: `1px solid ${C.border}`, borderRadius: '6px',
                     fontSize: '12px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit',
-                    backgroundColor: form.amount === String(value) ? C.green : C.surface,
+                    backgroundColor: form.amount === String(value) ? C.orange : C.surface,
                     color: form.amount === String(value) ? '#fff' : C.slate,
                     transition: 'background 0.15s, color 0.15s',
                   }}
@@ -559,83 +618,131 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
   const totalInvested = active.reduce((s, i) => s + i.amount, 0);
   const expected      = active.reduce((s, i) => s + i.amount * (1 + i.estimatedROI / 100), 0);
   const profit        = expected - totalInvested;
+  const roiPct        = totalInvested > 0 ? ((profit / totalInvested) * 100).toFixed(1) : '0.0';
 
   return (
     <div>
       <NotificationBanner investments={investments} />
 
+      {/* Stat cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <StatCard label="Total Invested"   value={fmt(totalInvested)} sub={`${toN(active.length)} active position${active.length !== 1 ? 's' : ''}`} accent={C.blue}   icon="briefcase" />
-        <StatCard label="Expected Returns" value={fmt(profit)}       sub={`${toN(totalInvested > 0 ? ((profit / totalInvested) * 100).toFixed(1) : '0.0')}% portfolio ROI`} accent={C.purple} icon="trending"  />
-        <StatCard label="Active Positions" value={toN(active.length)} sub="currently running"                                                  accent={C.green}  icon="chart"     />
+        <StatCard label="Total Invested"   value={fmt(totalInvested)}
+          sub={`${toN(active.length)} active position${active.length !== 1 ? 's' : ''}`}
+          badge={`${toN(active.length)} active`} badgeColor={C.orange}
+          accent={C.blue} icon="briefcase" />
+        <StatCard label="Expected Returns" value={fmt(profit)}
+          sub="portfolio profit"
+          badge={`+${toN(roiPct)}%`} badgeColor={C.green}
+          accent={C.green} icon="trending" />
+        <StatCard label="Active Positions" value={toN(active.length)}
+          sub="currently running"
+          badge="live" badgeColor={C.orange}
+          accent={C.orange} icon="chart" />
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <div style={{ fontSize: '13px', fontWeight: '700', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.7px' }}>
-          Active Investments
+      {/* Portfolio growth chart */}
+      {investments.length >= 2 && (
+        <div style={{ ...S.card, padding: '20px 24px 0', marginBottom: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div>
+              <div style={{ fontSize: '15px', fontWeight: '700', color: C.text }}>Portfolio Growth</div>
+              <div style={{ fontSize: '12px', color: C.muted, marginTop: 2 }}>Expected cumulative returns</div>
+            </div>
+            <span style={{ fontSize: '12px', fontWeight: '600', color: C.orange, backgroundColor: C.orangeBg, padding: '4px 10px', borderRadius: '100px' }}>
+              +{toN(roiPct)}% ROI
+            </span>
+          </div>
+          <PortfolioChart investments={investments} />
         </div>
-        <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), fontSize: '13px', color: C.green, padding: '4px 8px' }}>
+      )}
+
+      {/* Active investments list */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <div style={{ fontSize: '15px', fontWeight: '700', color: C.text }}>Active Investments</div>
+        <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), fontSize: '13px', color: C.orange, padding: '4px 8px' }}>
           View all →
         </button>
       </div>
 
       <div style={S.card}>
-
         {active.length === 0 ? (
-          <Empty
-            icon="briefcase"
-            title="No active investments"
-            subtitle="Use the New Investment button above to add your first position"
-          />
+          <Empty icon="briefcase" title="No active investments" subtitle="Use the New Investment button to add your first position" />
         ) : (
           active.slice(0, 4).map((inv, idx) => {
             const d    = getDaysLeft(inv.endDate);
             const prog = calcProgress(inv.startDate, inv.endDate);
             const soon = d >= 0 && d <= 7;
             const over = d < 0;
-            const barColor = soon ? C.amber : over ? C.muted : C.green;
-            const daysLabel = over
-              ? `${toN(Math.abs(d))} day${Math.abs(d) !== 1 ? 's' : ''} overdue`
-              : d === 0 ? 'ends today'
-              : `${toN(d)} day${d !== 1 ? 's' : ''} left`;
+            const barColor = soon ? C.amber : over ? C.muted : C.orange;
+            const daysLabel = over ? `${toN(Math.abs(d))}d overdue` : d === 0 ? 'ends today' : `${toN(d)}d left`;
             return (
               <div key={inv.id}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
                   <div>
                     <span style={{ fontSize: '14px', fontWeight: '600', color: C.text }}>{inv.name}</span>
+                    {inv.category && <span style={{ fontSize: '11px', color: C.muted, marginLeft: 8 }}>{inv.category}</span>}
                     {soon && <span style={{ ...S.badge('warning'), marginLeft: 8 }}>Ending soon</span>}
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '14px', fontWeight: '600', color: C.text }}>{fmt(inv.amount)}</div>
-                    <div style={{ fontSize: '12px', color: C.green }}>+{toN(inv.estimatedROI)}% ROI</div>
+                    <div style={{ fontSize: '14px', fontWeight: '700', color: C.text }}>{fmt(inv.amount)}</div>
+                    <div style={{ fontSize: '12px', color: C.green, fontWeight: '600' }}>+{toN(inv.estimatedROI)}% ROI</div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: C.muted, marginBottom: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: C.muted, marginBottom: 5 }}>
                   <span>{fmtDate(inv.startDate)} → {fmtDate(inv.endDate)}</span>
                   <span style={{ color: soon ? C.amber : over ? C.red : C.muted, fontWeight: soon || over ? '600' : '400' }}>
                     {toN(Math.round(prog))}% · {daysLabel}
                   </span>
                 </div>
-                <div style={{ height: 10, backgroundColor: C.border, borderRadius: 5, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${prog}%`, backgroundColor: barColor, borderRadius: 5, transition: 'width 0.4s ease' }} />
+                <div style={{ height: 4, backgroundColor: C.border, borderRadius: 2, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${prog}%`, backgroundColor: barColor, borderRadius: 2, transition: 'width 0.6s ease' }} />
                 </div>
-                {idx < Math.min(active.length, 4) - 1 && (
-                  <div style={{ borderTop: `1px solid ${C.border}`, margin: '16px 0' }} />
-                )}
+                {idx < Math.min(active.length, 4) - 1 && <div style={{ borderTop: `1px solid ${C.border}`, margin: '16px 0' }} />}
               </div>
             );
           })
         )}
-
         {active.length > 4 && (
           <div style={{ textAlign: 'center', marginTop: 16, fontSize: '13px', color: C.muted }}>
             +{toN(active.length - 4)} more —{' '}
-            <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), padding: 0, fontSize: '13px', color: C.green, display: 'inline' }}>
-              view all
-            </button>
+            <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), padding: 0, fontSize: '13px', color: C.orange, display: 'inline' }}>view all</button>
           </div>
         )}
       </div>
+
+      {/* Recent entries table */}
+      {investments.length > 0 && (
+        <div style={{ ...S.card, marginTop: 24, padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '18px 24px', borderBottom: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '15px', fontWeight: '700', color: C.text }}>Recent Entries</div>
+            <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), fontSize: '13px', color: C.orange, padding: '4px 8px' }}>View all →</button>
+          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ backgroundColor: C.bg }}>
+                {['Name', 'Category', 'Amount', 'ROI', 'Status'].map((h) => (
+                  <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: '11px', fontWeight: '700', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.6px' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {investments.slice(0, 6).map((inv, idx) => (
+                <tr key={inv.id} style={{ backgroundColor: idx % 2 === 0 ? C.surface : C.bg }}>
+                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: '600', color: C.text }}>{inv.name}</td>
+                  <td style={{ padding: '12px 16px', fontSize: '13px', color: C.muted }}>{inv.category || '—'}</td>
+                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: '600', color: C.text }}>{fmt(inv.amount)}</td>
+                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: '600', color: C.green }}>+{toN(inv.estimatedROI)}%</td>
+                  <td style={{ padding: '12px 16px' }}>
+                    <span style={{ ...getStyles(C).badge(inv.status === 'completed' ? 'completed' : 'active'), fontSize: '11px' }}>
+                      {inv.status === 'completed' ? 'Completed' : 'Active'}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -654,6 +761,118 @@ function AnalyticsTab({ investments }) {
     );
   }
   return <CategoryBreakdown investments={investments} />;
+}
+
+/* ─────────────────────────── NOTIFICATIONS TAB ─────────────────────────── */
+
+function NotificationsTab({ investments, onOpenAlerts }) {
+  const { C, fmt, toN } = useTheme();
+  const S = getStyles(C);
+  const groups = [
+    { label: 'Ending this week',    maxDays: 7,  items: [] },
+    { label: 'Ending in 2 weeks',   maxDays: 14, items: [] },
+    { label: 'Ending this month',   maxDays: 30, items: [] },
+  ];
+  investments.filter((i) => i.status === 'active').forEach((inv) => {
+    const d = getDaysLeft(inv.endDate);
+    if (d >= 0 && d <= 7)        groups[0].items.push({ inv, d });
+    else if (d > 7  && d <= 14)  groups[1].items.push({ inv, d });
+    else if (d > 14 && d <= 30)  groups[2].items.push({ inv, d });
+  });
+  const hasAny = groups.some((g) => g.items.length > 0);
+  return (
+    <div>
+      {!hasAny && <Empty icon="bell" title="No upcoming maturities" subtitle="All investments are more than 30 days away" />}
+      {groups.map((g) => g.items.length > 0 && (
+        <div key={g.label} style={{ ...S.card, marginBottom: 16 }}>
+          <div style={{ fontSize: '14px', fontWeight: '700', color: C.text, marginBottom: 14 }}>{g.label}
+            <span style={{ marginLeft: 8, fontSize: '11px', fontWeight: '600', color: C.orange, backgroundColor: C.orangeBg, padding: '2px 8px', borderRadius: '100px' }}>{toN(g.items.length)}</span>
+          </div>
+          {g.items.map(({ inv, d }, idx) => (
+            <div key={inv.id}>
+              {idx > 0 && <div style={{ borderTop: `1px solid ${C.border}`, margin: '12px 0' }} />}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: '600', color: C.text }}>{inv.name}</div>
+                  <div style={{ fontSize: '12px', color: C.muted, marginTop: 2 }}>Ends {fmtDate(inv.endDate)}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '13px', fontWeight: '700', color: d <= 7 ? C.red : C.amber }}>{toN(d)} days left</div>
+                  <div style={{ fontSize: '12px', color: C.muted }}>{fmt(inv.amount)}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+      <button onClick={onOpenAlerts} style={{ ...S.btn('secondary'), marginTop: 8 }}>
+        Configure Email Reminders
+      </button>
+    </div>
+  );
+}
+
+/* ─────────────────────────── SETTINGS TAB ─────────────────────────── */
+
+function SettingsTab({ profile, onEditProfile, dark, setDark, bangla, setBangla, onOpenAlerts, exportPDF }) {
+  const { C } = useTheme();
+  const S = getStyles(C);
+  const initials = getInitials(profile.name);
+  const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', borderBottom: `1px solid ${C.border}` };
+  const labelStyle = { fontSize: '14px', fontWeight: '500', color: C.text };
+  const subStyle = { fontSize: '12px', color: C.muted, marginTop: 2 };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 560 }}>
+      {/* Profile */}
+      <div style={S.card}>
+        <div style={{ fontSize: '15px', fontWeight: '700', color: C.text, marginBottom: 16 }}>Profile</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+          <div style={{ width: 52, height: 52, borderRadius: '50%', backgroundColor: profile.avatarColor || AVATAR_COLORS[0], display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: '700', color: '#fff', flexShrink: 0 }}>
+            {initials ?? <Icon name="user" size={22} color="#fff" />}
+          </div>
+          <div>
+            <div style={{ fontSize: '15px', fontWeight: '700', color: C.text }}>{profile.name || 'Your Name'}</div>
+            <div style={{ fontSize: '13px', color: C.muted }}>{profile.title || profile.email || 'No title set'}</div>
+          </div>
+        </div>
+        <button onClick={onEditProfile} style={S.btn('secondary')}>
+          <Icon name="edit" size={15} color={C.orange} /> Edit Profile
+        </button>
+      </div>
+
+      {/* Preferences */}
+      <div style={S.card}>
+        <div style={{ fontSize: '15px', fontWeight: '700', color: C.text, marginBottom: 4 }}>Preferences</div>
+        <div style={rowStyle}>
+          <div><div style={labelStyle}>Dark Mode</div><div style={subStyle}>Switch to dark interface</div></div>
+          <button onClick={() => setDark((d) => !d)} style={{ ...S.btn(dark ? 'primary' : 'secondary'), padding: '6px 14px', fontSize: '13px' }}>
+            <Icon name={dark ? 'sun' : 'moon'} size={14} color={dark ? '#fff' : C.orange} /> {dark ? 'Light Mode' : 'Dark Mode'}
+          </button>
+        </div>
+        <div style={{ ...rowStyle, borderBottom: 'none' }}>
+          <div><div style={labelStyle}>Bangla Numerals</div><div style={subStyle}>বাংলা সংখ্যায় দেখুন</div></div>
+          <button onClick={() => setBangla((b) => !b)} style={{ ...S.btn(bangla ? 'primary' : 'secondary'), padding: '6px 14px', fontSize: '13px' }}>
+            অ {bangla ? 'On' : 'Off'}
+          </button>
+        </div>
+      </div>
+
+      {/* Data */}
+      <div style={S.card}>
+        <div style={{ fontSize: '15px', fontWeight: '700', color: C.text, marginBottom: 4 }}>Data & Export</div>
+        <div style={rowStyle}>
+          <div><div style={labelStyle}>Email Reminders</div><div style={subStyle}>Get notified before investments mature</div></div>
+          <button onClick={onOpenAlerts} style={{ ...S.btn('secondary'), padding: '6px 14px', fontSize: '13px' }}>Configure</button>
+        </div>
+        <div style={{ ...rowStyle, borderBottom: 'none' }}>
+          <div><div style={labelStyle}>Export Portfolio PDF</div><div style={subStyle}>Download a printable report</div></div>
+          <button onClick={exportPDF} style={{ ...S.btn('secondary'), padding: '6px 14px', fontSize: '13px' }}>
+            <Icon name="download" size={14} color={C.orange} /> Export
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* ─────────────────────────── INVESTMENTS TAB ─────────────────────────── */
@@ -998,8 +1217,9 @@ const load = () => {
 
 const TABS = [
   { id: 'dashboard',   label: 'Dashboard',   icon: 'home' },
-  { id: 'investments', label: 'Investments',  icon: 'briefcase' },
-  { id: 'analytics',   label: 'Analytics',    icon: 'chart' },
+  { id: 'investments', label: 'Investments', icon: 'briefcase' },
+  { id: 'categories',  label: 'Categories',  icon: 'chart' },
+  { id: 'settings',    label: 'Settings',    icon: 'settings' },
 ];
 
 /* ─────────────────────────── FILE SYNC (File System Access API) ─────────────────────────── */
@@ -1200,27 +1420,29 @@ function App() {
   const completeInv   = (id)  => setInvestments((p) => p.map((i) => i.id === id ? { ...i, status: 'completed' } : i));
   const deleteInv     = (id)  => { if (window.confirm('Delete this investment?')) setInvestments((p) => p.filter((i) => i.id !== id)); };
 
+  const tabLabel = { dashboard: 'Dashboard', investments: 'Investments', categories: 'Categories', notifications: 'Notifications', settings: 'Settings' };
+
   return (
     <ThemeContext.Provider value={{ C, dark, bangla, fmt: (n) => fmtWith(n, bangla), toN: (s) => bangla ? toBD(String(s)) : String(s) }}>
-      <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif", minHeight: '100vh', backgroundColor: C.bg, color: C.text, display: 'flex' }}>
+      <div style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif", minHeight: '100vh', backgroundColor: C.bg, color: C.text, display: 'flex' }}>
 
         {/* ── Sidebar ── */}
         <aside style={{
-          width: 220, flexShrink: 0, backgroundColor: C.surface,
+          width: 260, flexShrink: 0, backgroundColor: C.sidebar,
           borderRight: `1px solid ${C.border}`,
           display: 'flex', flexDirection: 'column',
           position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 50,
         }}>
           {/* Logo + tagline */}
-          <div style={{ padding: '24px 20px 20px' }}>
+          <div style={{ padding: '24px 22px 18px' }}>
             <LogoMark width="100%" dark={dark} />
-            <div style={{ fontSize: '10px', fontWeight: '700', color: C.green, letterSpacing: '1.2px', textTransform: 'uppercase', marginTop: 6 }}>
+            <div style={{ fontSize: '10px', fontWeight: '700', color: C.orange, letterSpacing: '1.2px', textTransform: 'uppercase', marginTop: 6 }}>
               Track Your Money Always
             </div>
           </div>
 
           {/* Nav */}
-          <nav style={{ flex: 1, padding: '4px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <nav style={{ flex: 1, padding: '4px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -1229,17 +1451,19 @@ function App() {
                   onClick={() => setActiveTab(tab.id)}
                   style={{
                     width: '100%', display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '10px 14px', borderRadius: 12, border: 'none', cursor: 'pointer',
+                    padding: '10px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
                     fontFamily: 'inherit', fontSize: '14px', fontWeight: isActive ? '600' : '400',
-                    backgroundColor: isActive ? C.greenBg : 'transparent',
-                    color: isActive ? C.greenText : C.slate,
+                    backgroundColor: isActive ? C.orangeBg : 'transparent',
+                    color: isActive ? C.orange : C.slate,
                     textAlign: 'left', transition: 'background 0.15s, color 0.15s',
                   }}
                 >
-                  <Icon name={tab.icon} size={18} color={isActive ? C.green : C.muted} />
+                  <Icon name={tab.icon} size={18} color={isActive ? C.orange : C.muted} />
                   {tab.label}
-                  {tab.id === 'investments' && endingSoon > 0 && (
-                    <span style={{ marginLeft: 'auto', width: 8, height: 8, backgroundColor: C.amber, borderRadius: '50%' }} />
+                  {tab.id === 'notifications' && endingSoon > 0 && (
+                    <span style={{ marginLeft: 'auto', minWidth: 18, height: 18, backgroundColor: C.orange, borderRadius: '100px', fontSize: '10px', fontWeight: '700', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 5px' }}>
+                      {endingSoon}
+                    </span>
                   )}
                 </button>
               );
@@ -1271,99 +1495,56 @@ function App() {
         </aside>
 
         {/* ── Main content ── */}
-        <main style={{ marginLeft: 220, flex: 1, padding: 28, minHeight: '100vh' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-            <h1 style={{ fontSize: '22px', fontWeight: '700', color: C.text, margin: 0 }}>
-              {activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'investments' ? 'Investments' : 'Analytics'}
+        <main style={{ marginLeft: 260, flex: 1, minHeight: '100vh', backgroundColor: C.bg }}>
+          {/* Top bar */}
+          <div style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            padding: '0 28px', height: 68,
+            backgroundColor: C.surface, borderBottom: `1px solid ${C.border}`,
+            position: 'sticky', top: 0, zIndex: 40,
+          }}>
+            <h1 style={{ fontSize: '24px', fontWeight: '800', color: C.text, margin: 0, letterSpacing: '-0.4px' }}>
+              {tabLabel[activeTab] || 'Dashboard'}
             </h1>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {/* Export */}
-              <button
-                onClick={exportPDF}
-                title="Download portfolio as PDF"
-                style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '8px', backgroundColor: C.surface, border: `1px solid ${C.border}` }}
-              >
-                <Icon name="download" size={18} color={C.slate} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {/* Search */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, backgroundColor: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: '7px 12px' }}>
+                <Icon name="search" size={15} color={C.muted} />
+                <input placeholder="Search…" style={{ border: 'none', background: 'transparent', fontSize: '13px', color: C.text, outline: 'none', width: 120, fontFamily: 'inherit' }} />
+              </div>
+              {/* Bell */}
+              <button onClick={() => setActiveTab('notifications')} title="Notifications"
+                style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '9px', backgroundColor: C.bg, border: `1px solid ${C.border}`, position: 'relative' }}>
+                <Icon name="bell" size={17} color={C.slate} />
+                {endingSoon > 0 && <span style={{ position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: '50%', backgroundColor: C.orange, border: `2px solid ${C.surface}` }} />}
               </button>
-              {/* Alert reminders */}
-              {(() => {
-                const hasDue = investments.some((i) => {
-                  if (i.status !== 'active') return false;
-                  const dl = getDaysLeft(i.endDate);
-                  const sent = loadAlertSent();
-                  return ALERT_DAYS.some((d) => dl >= 0 && dl <= d && !sent[`${i.id}_${d}`]);
-                });
-                return (
-                  <button
-                    onClick={() => setShowAlerts(true)}
-                    title="Email reminders"
-                    style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '8px', backgroundColor: C.surface, border: `1px solid ${C.border}`, position: 'relative' }}
-                  >
-                    <Icon name="bell" size={18} color={C.slate} />
-                    {hasDue && (
-                      <span style={{ position: 'absolute', top: 6, right: 6, width: 7, height: 7, borderRadius: '50%', backgroundColor: C.amber, border: `2px solid ${C.surface}`, display: 'block' }} />
-                    )}
-                  </button>
-                );
-              })()}
-              {/* Bangla numeral toggle */}
-              <button
-                onClick={() => setBangla((b) => !b)}
-                title={bangla ? 'Switch to English numerals' : 'বাংলা সংখ্যায় দেখুন'}
-                style={{
-                  ...S.btn('ghost'),
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  backgroundColor: bangla ? C.greenBg : C.surface,
-                  border: `1px solid ${bangla ? C.green : C.border}`,
-                  color: bangla ? C.green : C.slate,
-                  fontSize: '15px',
-                  fontWeight: '700',
-                  lineHeight: 1,
-                }}
-              >
-                অ
+              {/* Settings */}
+              <button onClick={() => setActiveTab('settings')} title="Settings"
+                style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '9px', backgroundColor: C.bg, border: `1px solid ${C.border}` }}>
+                <Icon name="settings" size={17} color={C.slate} />
               </button>
-              {/* Dark mode toggle */}
-              <button
-                onClick={() => setDark((d) => !d)}
-                title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-                style={{
-                  ...S.btn('ghost'),
-                  padding: '8px',
-                  borderRadius: '8px',
-                  backgroundColor: C.surface,
-                  border: `1px solid ${C.border}`,
-                  color: C.slate,
-                }}
-              >
-                <Icon name={dark ? 'sun' : 'moon'} size={18} color={C.slate} />
-              </button>
-              {activeTab === 'dashboard' && (
-                <button onClick={() => setShowAddModal(true)} style={{ ...S.btn('primary'), padding: '10px 18px', borderRadius: 9 }}>
-                  <Icon name="plus" size={16} color="#fff" />
+              {/* Add investment */}
+              {(activeTab === 'dashboard' || activeTab === 'investments') && (
+                <button onClick={() => setShowAddModal(true)} style={{ ...S.btn('primary'), padding: '9px 16px', borderRadius: 9, marginLeft: 4 }}>
+                  <Icon name="plus" size={15} color="#fff" />
                   New Investment
                 </button>
               )}
             </div>
           </div>
 
-          {activeTab === 'dashboard' && (
-            <DashboardTab investments={investments} onTabChange={setActiveTab} onOpenAdd={() => setShowAddModal(true)} />
-          )}
+          {/* Page content */}
+          <div style={{ padding: 28 }}>
+            {activeTab === 'dashboard'     && <DashboardTab investments={investments} onTabChange={setActiveTab} onOpenAdd={() => setShowAddModal(true)} />}
+            {activeTab === 'investments'   && <InvestmentsTab investments={investments} onAdd={addInvestment} onComplete={completeInv} onDelete={deleteInv} />}
+            {activeTab === 'categories'    && <AnalyticsTab investments={investments} />}
+            {activeTab === 'notifications' && <NotificationsTab investments={investments} onOpenAlerts={() => setShowAlerts(true)} />}
+            {activeTab === 'settings'      && <SettingsTab profile={profile} onEditProfile={() => setShowProfile(true)} dark={dark} setDark={setDark} bangla={bangla} setBangla={setBangla} onOpenAlerts={() => setShowAlerts(true)} exportPDF={exportPDF} />}
+          </div>
 
-          {showAddModal  && <AddInvestmentModal onAdd={addInvestment} onClose={() => setShowAddModal(false)} />}
-          {showAlerts    && <AlertSettingsModal investments={investments} onClose={() => setShowAlerts(false)} />}
-          {showProfile   && <EditProfileModal profile={profile} onSave={setProfile} onClose={() => setShowProfile(false)} />}
-          {activeTab === 'investments' && (
-            <InvestmentsTab
-              investments={investments}
-              onAdd={addInvestment}
-              onComplete={completeInv}
-              onDelete={deleteInv}
-            />
-          )}
-          {activeTab === 'analytics' && <AnalyticsTab investments={investments} />}
+          {showAddModal && <AddInvestmentModal onAdd={addInvestment} onClose={() => setShowAddModal(false)} />}
+          {showAlerts   && <AlertSettingsModal investments={investments} onClose={() => setShowAlerts(false)} />}
+          {showProfile  && <EditProfileModal profile={profile} onSave={setProfile} onClose={() => setShowProfile(false)} />}
         </main>
       </div>
     </ThemeContext.Provider>
