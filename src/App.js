@@ -124,9 +124,9 @@ const lightC = {
   blue:     '#3b82f6', purple: '#8b5cf6',
   amber:    '#f59e0b', amberBg: '#fef3c7', amberText: '#92400e',
   red:      '#ef4444', redBg: '#fee2e2',   redText: '#991b1b',
-  slate:    '#6b7280', border: '#E5E7EB',  bg: '#FBF9F6',
+  slate:    '#6b7280', border: '#E5E7EB',  bg: '#ffffff',
   surface:  '#ffffff', text: '#2D3748',    muted: '#9CA3AF',
-  sidebar:  '#F8F9FA',
+  sidebar:  '#ffffff',
 };
 
 const darkC = {
@@ -293,9 +293,7 @@ function StatCard({ label, value, sub, accent, icon, badge, badgeColor }) {
       backgroundColor: C.surface, borderRadius: '16px', padding: '22px 24px',
       border: `1px solid ${C.border}`,
       boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-      position: 'relative', overflow: 'hidden',
     }}>
-      <div style={{ position: 'absolute', top: -30, right: -30, width: 100, height: 100, borderRadius: '50%', backgroundColor: accent + '12', pointerEvents: 'none' }} />
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
         <span style={{ fontSize: '11px', fontWeight: '600', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.8px' }}>{label}</span>
         <div style={{ width: 38, height: 38, borderRadius: '11px', backgroundColor: accent + '18', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -712,27 +710,28 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
 
       {/* Recent entries table */}
       {investments.length > 0 && (
-        <div style={{ ...S.card, marginTop: 24, padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '18px 24px', borderBottom: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ marginTop: 28 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <div style={{ fontSize: '15px', fontWeight: '700', color: C.text }}>Recent Entries</div>
-            <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), fontSize: '13px', color: C.orange, padding: '4px 8px' }}>View all →</button>
+            <button onClick={() => onTabChange('investments')} style={{ ...S.btn('ghost'), fontSize: '13px', color: C.orange, padding: '4px 0' }}>View all →</button>
           </div>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ backgroundColor: C.bg }}>
+              <tr>
                 {['Name', 'Category', 'Amount', 'ROI', 'Status'].map((h) => (
-                  <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: '11px', fontWeight: '700', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.6px' }}>{h}</th>
+                  <th key={h} style={{ padding: '8px 12px', textAlign: 'left', fontSize: '11px', fontWeight: '600', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.7px', borderBottom: `1px solid ${C.border}` }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {investments.slice(0, 6).map((inv, idx) => (
-                <tr key={inv.id} style={{ backgroundColor: idx % 2 === 0 ? C.surface : C.bg }}>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: '600', color: C.text }}>{inv.name}</td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', color: C.muted }}>{inv.category || '—'}</td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: '600', color: C.text }}>{fmt(inv.amount)}</td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: '600', color: C.green }}>+{toN(inv.estimatedROI)}%</td>
-                  <td style={{ padding: '12px 16px' }}>
+              {investments.slice(0, 6).map((inv) => (
+                <tr key={inv.id} style={{ borderBottom: `1px solid ${C.border}` }}>
+                  <td style={{ padding: '13px 12px', fontSize: '13px', fontWeight: '600', color: C.text }}>{inv.name}</td>
+                  <td style={{ padding: '13px 12px', fontSize: '13px', color: C.muted }}>{inv.category || '—'}</td>
+                  <td style={{ padding: '13px 12px', fontSize: '13px', color: C.text }}>{fmt(inv.amount)}</td>
+                  <td style={{ padding: '13px 12px', fontSize: '13px', fontWeight: '600', color: C.green }}>+{toN(inv.estimatedROI)}%</td>
+                  <td style={{ padding: '13px 12px' }}>
                     <span style={{ ...getStyles(C).badge(inv.status === 'completed' ? 'completed' : 'active'), fontSize: '11px' }}>
                       {inv.status === 'completed' ? 'Completed' : 'Active'}
                     </span>
@@ -741,6 +740,7 @@ function DashboardTab({ investments, onTabChange, onOpenAdd }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>
