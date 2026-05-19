@@ -1518,11 +1518,6 @@ function App() {
                 <Icon name="bell" size={17} color={C.slate} />
                 {endingSoon > 0 && <span style={{ position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: '50%', backgroundColor: C.orange, border: `2px solid ${C.surface}` }} />}
               </button>
-              {/* Settings */}
-              <button onClick={() => setActiveTab('settings')} title="Settings"
-                style={{ ...S.btn('ghost'), padding: '8px', borderRadius: '9px', backgroundColor: C.bg, border: `1px solid ${C.border}` }}>
-                <Icon name="settings" size={17} color={C.slate} />
-              </button>
               {/* Add investment */}
               {(activeTab === 'dashboard' || activeTab === 'investments') && (
                 <button onClick={() => setShowAddModal(true)} style={{ ...S.btn('primary'), padding: '9px 16px', borderRadius: 9, marginLeft: 4 }}>
