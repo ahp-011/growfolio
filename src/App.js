@@ -1536,6 +1536,16 @@ function App() {
             {activeTab === 'notifications' && <NotificationsTab investments={investments} onOpenAlerts={() => setShowAlerts(true)} />}
             {activeTab === 'settings'      && <SettingsTab profile={profile} onEditProfile={() => setShowProfile(true)} dark={dark} setDark={setDark} bangla={bangla} setBangla={setBangla} onOpenAlerts={() => setShowAlerts(true)} exportPDF={exportPDF} />}
           </div>
+          {/* Footer */}
+          <div style={{ textAlign: 'center', padding: '20px 28px', fontSize: '12px', color: C.muted, borderTop: `1px solid ${C.border}` }}>
+            Built by{' '}
+            <a href="https://www.linkedin.com/in/ahp01productdesigner/" target="_blank" rel="noreferrer"
+              style={{ color: C.orange, textDecoration: 'none', fontWeight: '500' }}
+              onMouseEnter={e => e.target.style.textDecoration = 'underline'}
+              onMouseLeave={e => e.target.style.textDecoration = 'none'}>
+              Aman Hasan
+            </a>
+          </div>
 
           {showAddModal && <AddInvestmentModal onAdd={addInvestment} onClose={() => setShowAddModal(false)} />}
           {showAlerts   && <AlertSettingsModal investments={investments} onClose={() => setShowAlerts(false)} />}
