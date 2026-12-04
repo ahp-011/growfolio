@@ -7,5 +7,70 @@
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #f1f5f9;
+  background-color: #fafafa;
+}
+
+html.dark body {
+  background-color: #0b1120;
+}
+
+/* affectUI design tokens – Growfolio brand on the shared component styles */
+:root {
+  --aui-font: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --aui-primary: #047857;
+  --aui-on-primary: #ffffff;
+  --aui-focus: #059669;
+}
+
+.dark {
+  --aui-primary: #10b981;
+  --aui-on-primary: #022c22;
+  --aui-focus: #34d399;
+}
+
+/* Small layout helpers for the dashboard */
+.gf-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gf-table th {
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.gf-table td {
+  padding: 12px 16px;
+  font-size: 13px;
+}
+
+.gf-table tbody tr {
+  transition: background-color 0.12s;
+}
+
+.gf-table th.r,
+.gf-table td.r {
+  text-align: right;
+}
+
+.gf-nav-btn:focus-visible,
+.gf-swatch:focus-visible {
+  outline: 2px solid var(--aui-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-bar { transition: none !important; }
+}
+
+.gf-table tbody tr:hover {
+  background-color: var(--gf-hover);
 }
