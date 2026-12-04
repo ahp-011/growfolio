@@ -55,7 +55,7 @@ function Icon({ name, size = 16, color = 'currentColor', style }) {
 function LogoMark({ width = '100%', dark: isDark = false }) {
   return (
     <img
-      src="/growfolio-logo.svg"
+      src={`${process.env.PUBLIC_URL}/growfolio-logo.svg`}
       alt="Growfolio"
       style={{
         width, height: 'auto', display: 'block',
